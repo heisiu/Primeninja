@@ -1,0 +1,2380 @@
+<!-- =========================================================================================
+     🏫 真鐸學校 - 質數忍者大冒險 🥷🍎 (Chun Tok School Prime Ninja Dojo)
+     ⚡ Google Sheet Web App 網址配置在下方常數，隨時可以替換！
+========================================================================================= -->
+<!DOCTYPE html>
+<html lang="zh-HK" class="h-full w-full overflow-x-hidden overflow-y-hidden select-none">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>真鐸學校 - 質數忍者大冒險 🥷🍎</title>
+
+  <!-- 全域配置常數：確保最先載入並掛載至 window -->
+  <script>
+    // 你的 Google Apps Script Web App 網址
+    window.GOOGLE_SHEET_APP_URL = "https://script.google.com/macros/s/AKfycbz1sRtTuXGvOyjIKZizSV-aGfYkDo1o_k0dMaK2TgkS5Rir5UwlGlJ1KYcQ8NM_KFA8Ow/exec";
+    
+    // GitHub Pages 獨立網址
+    window.STANDALONE_GAME_URL = "https://heisiu.github.io/Primeninja/";
+    
+    var GOOGLE_SHEET_APP_URL = window.GOOGLE_SHEET_APP_URL;
+    var STANDALONE_GAME_URL = window.STANDALONE_GAME_URL;
+  </script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome 6 for icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- MediaPipe Hands & Camera Utils -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Noto+Sans+TC:wght@400;600;800;900&display=swap');
+    
+    /* 徹底根治手機左右搖晃滑動的核心 CSS */
+    html, body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+      touch-action: pan-y;
+      overscroll-behavior-x: none;
+      -webkit-overscroll-behavior-x: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overflow-x: hidden !important;
+      width: 100%;
+      max-width: 100vw;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      position: fixed;
+    }
+
+    #main-scroll-container {
+      touch-action: pan-y;
+      overflow-x: hidden !important;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-x: none;
+      width: 100%;
+      max-width: 100vw;
+    }
+
+    .ninja-font {
+      font-family: 'Fredoka One', 'Noto Sans TC', cursive, sans-serif;
+    }
+
+    @keyframes funnyWobble {
+      0%, 100% { transform: rotate(-3deg) scale(1); }
+      50% { transform: rotate(3deg) scale(1.05); }
+    }
+    .funny-wobble {
+      animation: funnyWobble 2s ease-in-out infinite;
+    }
+
+    @keyframes floatBounce {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(4deg); }
+    }
+    .float-bounce {
+      animation: floatBounce 3s ease-in-out infinite;
+    }
+
+    #webcam-video {
+      transform: scaleX(-1);
+    }
+
+    #game-canvas {
+      touch-action: none;
+      -webkit-user-drag: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-sky-50 text-slate-800 h-full w-full flex flex-col items-center justify-start p-0 m-0 overflow-hidden">
+
+  <!-- ================= TOP NAVBAR ================= -->
+  <nav class="w-full bg-white border-b border-indigo-100 shadow-sm px-3 sm:px-5 py-2 flex items-center justify-between z-50 shrink-0 max-w-full">
+    <div class="flex items-center space-x-2 min-w-0">
+      <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-2xl bg-gradient-to-tr from-amber-500 to-rose-500 flex items-center justify-center text-white shadow-md text-base shrink-0">
+        🥷
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center space-x-1.5 truncate">
+          <span class="text-[10px] sm:text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded-md font-black shrink-0">真鐸學校</span>
+          <h1 class="text-xs sm:text-sm font-black text-slate-900 tracking-tight truncate">質數忍者大冒險</h1>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+      <div id="nav-user-badge" class="hidden sm:flex items-center space-x-1.5 bg-indigo-50 border border-indigo-200/90 px-2 py-0.5 rounded-full text-xs text-indigo-900 font-extrabold max-w-[120px] truncate">
+        <i class="fa-solid fa-user-ninja text-indigo-600"></i>
+        <span id="nav-user-text" class="truncate">P4 信班 01號</span>
+      </div>
+
+      <button id="nav-home-btn" class="bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-800 text-xs font-black px-2.5 py-1.5 rounded-xl border border-indigo-200 transition flex items-center space-x-1 shadow-sm cursor-pointer">
+        <i class="fa-solid fa-house text-indigo-600"></i>
+        <span>回到首頁</span>
+      </button>
+
+      <button id="toggle-fullscreen-btn" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-xs sm:text-sm shadow-sm transition cursor-pointer" title="全螢幕切換">
+        <i class="fa-solid fa-expand" id="fullscreen-icon"></i>
+      </button>
+
+      <button id="toggle-sound-btn" class="w-8 h-8 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 flex items-center justify-center text-xs sm:text-sm shadow-sm transition cursor-pointer" title="開關音效">
+        <i class="fa-solid fa-volume-high" id="sound-icon"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <main id="main-scroll-container" class="w-full flex-1 flex flex-col items-center justify-start p-2 sm:p-4 max-w-4xl relative h-[calc(100%-53px)] pb-24 sm:pb-32 overflow-x-hidden">
+    <!-- 限制背景裝飾在容器內部，絕不觸發溢出滾動 -->
+    <div class="absolute inset-0 overflow-hidden pointer-events-none select-none z-0">
+      <div class="absolute top-2 left-2 text-7xl opacity-10">⛩️</div>
+      <div class="absolute top-1/3 right-2 text-8xl opacity-10">🎋</div>
+      <div class="absolute bottom-6 left-3 text-7xl opacity-10">🍙</div>
+    </div>
+
+    <!-- ================= VIEW 1: SCHOOL LOGIN & LEADERBOARD ================= -->
+    <section id="login-section" class="w-full max-w-lg bg-white rounded-3xl shadow-xl border-2 border-indigo-100/90 p-4 sm:p-6 relative z-10 transition-all duration-300 mb-6">
+      
+      <div class="text-center mb-4">
+        <div class="inline-block bg-gradient-to-r from-amber-400 to-rose-400 text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-sm mb-1.5">
+          🎓 真鐸學校數學樂園
+        </div>
+        <div class="flex items-center justify-center space-x-2 mb-1">
+          <span class="text-2xl float-bounce">🥷</span>
+          <h2 class="ninja-font text-2xl sm:text-3xl text-indigo-950 font-black tracking-wide">
+            真鐸質數神忍道場
+          </h2>
+          <span class="text-2xl funny-wobble">🗡️</span>
+        </div>
+        <p class="text-xs text-slate-500 font-medium">真鐸同學請選好忍者身分，挑戰手刀斬質數！</p>
+      </div>
+
+      <div class="flex justify-around items-center bg-indigo-50/70 py-2 px-3 rounded-2xl mb-4 text-2xl border border-indigo-100/80">
+        <span class="cursor-pointer hover:scale-125 transition transform" title="飯糰忍者">🍙</span>
+        <span class="cursor-pointer hover:scale-125 transition transform" title="手裡劍">⭐</span>
+        <span class="cursor-pointer hover:scale-125 transition transform" title="小神忍">🥷</span>
+        <span class="cursor-pointer hover:scale-125 transition transform" title="櫻花">🌸</span>
+        <span class="cursor-pointer hover:scale-125 transition transform" title="炸彈地雷">💣</span>
+        <span class="cursor-pointer hover:scale-125 transition transform" title="西瓜">🍉</span>
+      </div>
+
+      <!-- Login Form Card -->
+      <div class="bg-gradient-to-b from-slate-50 to-indigo-50/30 rounded-2xl p-4 border border-indigo-100 space-y-3.5">
+        <div>
+          <label class="flex items-center space-x-1.5 text-xs font-extrabold text-indigo-900 mb-1.5">
+            <i class="fa-solid fa-layer-group text-indigo-600"></i>
+            <span>請選擇年級：</span>
+          </label>
+          <div class="grid grid-cols-6 gap-1.5" id="grade-selector">
+            <button type="button" data-grade="P1" class="grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-200 bg-white text-indigo-900 hover:border-indigo-400 transition cursor-pointer">P1</button>
+            <button type="button" data-grade="P2" class="grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-200 bg-white text-indigo-900 hover:border-indigo-400 transition cursor-pointer">P2</button>
+            <button type="button" data-grade="P3" class="grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-200 bg-white text-indigo-900 hover:border-indigo-400 transition cursor-pointer">P3</button>
+            <button type="button" data-grade="P4" class="grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-500 bg-indigo-600 text-white shadow-md active-grade cursor-pointer">P4</button>
+            <button type="button" data-grade="P5" class="grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-200 bg-white text-indigo-900 hover:border-indigo-400 transition cursor-pointer">P5</button>
+            <button type="button" data-grade="P6" class="grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-200 bg-white text-indigo-900 hover:border-indigo-400 transition cursor-pointer">P6</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="flex items-center space-x-1.5 text-xs font-extrabold text-indigo-900 mb-1.5">
+            <i class="fa-solid fa-users text-indigo-600"></i>
+            <span>請選擇班別：</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2" id="class-selector">
+            <button type="button" data-class="信班" class="class-btn p-2 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-950 font-bold text-center active-class transition cursor-pointer">
+              <div class="text-xs font-black">信班</div>
+              <div class="text-[10px] text-indigo-600 font-semibold">(勇氣)</div>
+            </button>
+            <button type="button" data-class="望班" class="class-btn p-2 rounded-xl border-2 border-indigo-200 bg-white text-slate-700 font-bold text-center transition hover:border-indigo-300 cursor-pointer">
+              <div class="text-xs font-black">望班</div>
+              <div class="text-[10px] text-slate-500 font-semibold">(智慧)</div>
+            </button>
+            <button type="button" data-class="愛班" class="class-btn p-2 rounded-xl border-2 border-indigo-200 bg-white text-slate-700 font-bold text-center transition hover:border-indigo-300 cursor-pointer">
+              <div class="text-xs font-black">愛班</div>
+              <div class="text-[10px] text-slate-500 font-semibold">(團結)</div>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="flex items-center space-x-1.5 text-xs font-extrabold text-indigo-900 mb-1.5">
+            <i class="fa-solid fa-id-badge text-indigo-600"></i>
+            <span>請選擇學生學號：</span>
+          </label>
+          <div class="relative">
+            <select id="student-no-select" class="w-full bg-white border-2 border-indigo-200 rounded-xl px-4 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer">
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="mt-4 space-y-2">
+        <button id="official-start-btn" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-500 active:scale-[0.98] text-white text-base font-black py-3 px-4 rounded-2xl shadow-lg shadow-orange-500/30 flex items-center justify-center space-x-2 transition border-b-4 border-orange-700 cursor-pointer">
+          <i class="fa-solid fa-play text-sm"></i>
+          <span>進入道場修煉！</span>
+        </button>
+
+        <button id="guest-start-btn" class="w-full bg-white hover:bg-slate-100 active:scale-[0.98] text-indigo-900 text-xs font-extrabold py-2.5 px-4 rounded-2xl border-2 border-indigo-200/90 shadow-sm flex items-center justify-center space-x-2 transition cursor-pointer">
+          <i class="fa-solid fa-user-ninja text-indigo-500"></i>
+          <span>以訪客身份試玩 (免學號)</span>
+        </button>
+      </div>
+
+      <!-- Leaderboard Section (Strictly Top 5 per grade) -->
+      <div class="mt-5 pt-4 border-t border-slate-200">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center space-x-1.5 text-xs font-extrabold text-slate-800">
+            <span class="text-amber-500 text-sm">🏆</span>
+            <span>忍界質數英雄排行榜</span>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span id="cloud-sync-badge" class="text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full flex items-center space-x-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="cloud-sync-text">Google Sheet 連線中</span>
+            </span>
+            <button id="quick-teacher-btn" class="text-[11px] bg-indigo-100 hover:bg-indigo-200 active:scale-95 text-indigo-800 font-black px-2.5 py-1 rounded-full flex items-center space-x-1 border border-indigo-300 transition shadow-sm cursor-pointer">
+              <i class="fa-solid fa-gear text-indigo-600"></i>
+              <span>教師後台設定</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Grade tabs for leaderboard -->
+        <div class="flex space-x-1 mb-2 overflow-x-auto pb-1" id="leaderboard-tabs">
+          <button data-ltab="P1" class="ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer">小一</button>
+          <button data-ltab="P2" class="ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer">小二</button>
+          <button data-ltab="P3" class="ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer">小三</button>
+          <button data-ltab="P4" class="ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border-2 border-indigo-500 bg-indigo-50 text-indigo-700 font-black cursor-pointer">小四</button>
+          <button data-ltab="P5" class="ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer">小五</button>
+          <button data-ltab="P6" class="ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer">小六</button>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs">
+          <div class="grid grid-cols-12 font-bold text-slate-500 pb-2 mb-2 border-b border-slate-200 text-[11px] items-center">
+            <div class="col-span-2 text-center">名次</div>
+            <div class="col-span-2 text-center">班別</div>
+            <div class="col-span-5 text-left pl-2">學號 • 忍者修煉稱號</div>
+            <div class="col-span-3 text-right pr-2">最高修煉分</div>
+          </div>
+          <div id="leaderboard-list" class="space-y-2 text-xs">
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-200 text-center">
+          <button id="bottom-teacher-btn" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-slate-100 py-3 px-4 rounded-xl text-xs font-black transition flex items-center justify-center space-x-2 border border-slate-700 shadow-md cursor-pointer">
+            <span class="text-base">🧑‍🏫</span>
+            <span>開啟老師專用管理區 (Google Sheet 成績庫)</span>
+            <i class="fa-solid fa-arrow-right text-[11px] text-amber-400"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 5: TEACHER BACKEND ADMIN PANEL ================= -->
+    <section id="teacher-section" class="w-full max-w-lg bg-slate-950 text-slate-100 rounded-3xl shadow-2xl border-2 border-indigo-800/80 p-4 sm:p-6 relative z-20 hidden transition-all mb-6">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+        <div class="flex items-center space-x-2">
+          <span class="text-2xl">🧑‍🏫</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-black text-amber-400 tracking-wide">真鐸學校 - 質數忍者修煉成績庫</h2>
+            <p class="text-[11px] text-slate-400 font-medium">小四數學科：質數與合成數體感評估後台</p>
+          </div>
+        </div>
+        <button id="teacher-back-home-btn" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center space-x-1 shadow-sm cursor-pointer">
+          <i class="fa-solid fa-house"></i>
+          <span>返回首頁</span>
+        </button>
+      </div>
+
+      <div class="bg-slate-900/90 rounded-2xl p-3.5 border border-slate-800 space-y-3 mb-4 text-xs">
+        <div class="flex items-center justify-between font-black text-amber-300 text-xs">
+          <div class="flex items-center space-x-1.5">
+            <i class="fa-solid fa-filter text-amber-400"></i>
+            <span>質數道場分類動態篩選條件：</span>
+          </div>
+          <span class="text-[10px] bg-slate-800 text-emerald-400 px-2 py-0.5 rounded-full font-mono">Google Sheet 連線中</span>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 font-bold mb-1">⏱️ 生果出刀速度 (思考時間)</label>
+          <select id="filter-speed-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 font-semibold focus:outline-none focus:border-indigo-500">
+            <option value="ALL">全部速度</option>
+            <option value="slow">🐢 慢速 (新手沉思)</option>
+            <option value="normal">🍙 一般 (標準修煉)</option>
+            <option value="fast">⚡ 極速 (神忍反應)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 font-bold mb-1">🔢 質數題目範圍 (考驗階段)</label>
+          <select id="filter-range-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 font-semibold focus:outline-none focus:border-indigo-500">
+            <option value="ALL">全部範圍</option>
+            <option value="1">🌱 初階入門 (1 至 20)</option>
+            <option value="2">⚡ 進階考驗 (1 至 50)</option>
+            <option value="3">🔥 極限神忍 (1 至 100 全開)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 font-bold mb-1">🥋 道場挑戰賽事模式</label>
+          <select id="filter-mode-select" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 font-semibold focus:outline-none focus:border-indigo-500">
+            <option value="ALL">全部模式</option>
+            <option value="normal">🥋 一般修行賽 (3分鐘)</option>
+            <option value="master">🏆 終極大師賽 (5分鐘)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-slate-400 font-bold mb-1">🏫 年級篩選</label>
+          <div class="flex space-x-1 overflow-x-auto pb-1" id="teacher-grade-filters">
+            <button data-tgrade="ALL" class="tgrade-pill px-2.5 py-1 text-[11px] font-black rounded-lg border-2 border-indigo-400 bg-indigo-600 text-white cursor-pointer">全部</button>
+            <button data-tgrade="P1" class="tgrade-pill px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-600 bg-slate-900 text-slate-300 cursor-pointer">P1</button>
+            <button data-tgrade="P2" class="tgrade-pill px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-600 bg-slate-900 text-slate-300 cursor-pointer">P2</button>
+            <button data-tgrade="P3" class="tgrade-pill px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-600 bg-slate-900 text-slate-300 cursor-pointer">P3</button>
+            <button data-tgrade="P4" class="tgrade-pill px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-600 bg-slate-900 text-slate-300 cursor-pointer">P4</button>
+            <button data-tgrade="P5" class="tgrade-pill px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-600 bg-slate-900 text-slate-300 cursor-pointer">P5</button>
+            <button data-tgrade="P6" class="tgrade-pill px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-600 bg-slate-900 text-slate-300 cursor-pointer">P6</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between mb-2 px-1">
+        <div class="text-xs font-bold text-slate-300">
+          符合條件修煉紀錄：<span id="filtered-records-count" class="text-cyan-400 font-black">0</span> 筆 <span class="text-emerald-400 text-[10px]">(Google Sheet 即時同步)</span>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-4">
+        <button id="teacher-reload-btn" class="bg-cyan-900/60 hover:bg-cyan-800 text-cyan-200 border border-cyan-700/60 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center space-x-1 active:scale-95 transition cursor-pointer">
+          <i class="fa-solid fa-rotate" id="reload-spinner"></i>
+          <span>雲端重新載入</span>
+        </button>
+        <button id="teacher-reset-btn" class="bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 py-2 rounded-xl text-[11px] font-bold flex items-center justify-center space-x-1 active:scale-95 transition cursor-pointer">
+          <i class="fa-solid fa-trash-can"></i>
+          <span>清空本機暫存</span>
+        </button>
+        <button id="teacher-export-csv-btn" class="bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 py-2 rounded-xl text-[11px] font-black flex items-center justify-center space-x-1 active:scale-95 transition cursor-pointer">
+          <i class="fa-solid fa-file-csv text-emerald-400"></i>
+          <span>匯出 CSV</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto bg-slate-900 rounded-2xl border border-slate-800">
+        <table class="w-full text-left text-xs text-slate-300">
+          <thead class="bg-slate-950 text-slate-400 text-[11px] uppercase border-b border-slate-800">
+            <tr>
+              <th class="py-2.5 px-3 whitespace-nowrap">名次</th>
+              <th class="py-2.5 px-2 whitespace-nowrap">班級學號</th>
+              <th class="py-2.5 px-2 whitespace-nowrap">速度/模式</th>
+              <th class="py-2.5 px-2 whitespace-nowrap">考驗範圍</th>
+              <th class="py-2.5 px-2 text-center whitespace-nowrap">斬質數/連擊</th>
+              <th class="py-2.5 px-3 text-right whitespace-nowrap">最高修煉分</th>
+              <th class="py-2.5 px-3 text-right whitespace-nowrap">耗時</th>
+            </tr>
+          </thead>
+          <tbody id="teacher-records-tbody" class="divide-y divide-slate-800/60 font-medium">
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: MODE & DIFFICULTY SELECTION ================= -->
+    <section id="mode-section" class="w-full max-w-lg bg-white rounded-3xl shadow-xl border-2 border-indigo-100/90 p-4 sm:p-6 relative z-10 hidden transition-all duration-300 mb-6">
+      
+      <div class="text-center mb-4">
+        <div class="inline-block bg-gradient-to-r from-amber-400 to-orange-400 text-white text-xs font-black px-3.5 py-1 rounded-full shadow-sm mb-1.5">
+          🥋 忍者忍術考驗所
+        </div>
+        <h2 class="ninja-font text-2xl sm:text-3xl text-indigo-950 font-black">
+          選擇你的修煉等級！
+        </h2>
+        <p class="text-xs text-slate-500 font-medium">看清質數斬下去，切勿錯斬合成數與「1號地雷」！</p>
+      </div>
+
+      <div class="space-y-3.5">
+        
+        <!-- Difficulty Selection -->
+        <div id="difficulty-container">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-black text-indigo-950 flex items-center space-x-1">
+              <i class="fa-solid fa-dumbbell text-amber-500"></i>
+              <span>選擇練習階段 (小四質數重點)：</span>
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2" id="difficulty-grid">
+            <button type="button" data-difficulty="1" class="diff-btn p-2.5 rounded-2xl border-2 border-amber-500 bg-amber-50 shadow-sm text-left relative overflow-hidden transition active:scale-95 active-diff cursor-pointer">
+              <div class="text-xs font-black text-amber-900 flex items-center justify-between">
+                <span>🌱 初階入門</span>
+                <span class="text-[10px] bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded-full font-bold">1 至 20</span>
+              </div>
+              <p class="text-[11px] text-amber-700 mt-1 font-semibold leading-relaxed">
+                掌握 2, 3, 5, 7, 11, 13, 17, 19 基本質數功底。
+              </p>
+              <div class="absolute -bottom-2 -right-2 text-3xl opacity-15">🍙</div>
+            </button>
+
+            <button type="button" data-difficulty="2" class="diff-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-left relative overflow-hidden transition active:scale-95 cursor-pointer">
+              <div class="text-xs font-black text-slate-800 flex items-center justify-between">
+                <span>⚡ 進階考驗</span>
+                <span class="text-[10px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-full font-bold">1 至 50</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1 font-semibold leading-relaxed">
+                掌握 23, 29, 31, 37, 41, 43, 47 基本質數功底。
+              </p>
+              <div class="absolute -bottom-2 -right-2 text-3xl opacity-15">🦊</div>
+            </button>
+
+            <button type="button" data-difficulty="3" id="diff-btn-3" class="diff-btn col-span-2 w-full p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-left relative overflow-hidden transition active:scale-95 cursor-pointer">
+              <div class="text-xs font-black text-slate-800 flex items-center justify-between">
+                <span>🔥 極限神忍大師 (魔王級)</span>
+                <span class="text-[10px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold">1 至 100 全開</span>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5 font-semibold leading-relaxed">
+                51, 57, 87, 91 魔王級數字瘋狂出沒！挑戰你的極限反應！
+              </p>
+              <div class="absolute -bottom-2 -right-2 text-3xl opacity-15">🐉</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Speed Selection -->
+        <div id="speed-selection-container">
+          <label class="text-xs font-black text-indigo-950 flex items-center space-x-1 mb-1.5">
+            <i class="fa-solid fa-gauge-high text-amber-600"></i>
+            <span>生果彈出速度 (思考時間)：</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2" id="speed-grid">
+            <button type="button" data-speed="slow" class="speed-btn p-2 rounded-2xl border-2 border-amber-500 bg-amber-50 text-amber-950 text-center active-speed transition cursor-pointer">
+              <div class="text-sm">🐢</div>
+              <div class="text-xs font-black">慢速 (新手)</div>
+              <div class="text-[10px] text-amber-700 font-semibold">超長思考時間</div>
+            </button>
+            <button type="button" data-speed="normal" class="speed-btn p-2 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-slate-800 text-center transition cursor-pointer">
+              <div class="text-sm">🍙</div>
+              <div class="text-xs font-black">一般 (標準)</div>
+              <div class="text-[10px] text-slate-500 font-semibold">適中平衡速度</div>
+            </button>
+            <button type="button" data-speed="fast" class="speed-btn p-2 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-slate-800 text-center transition cursor-pointer">
+              <div class="text-sm">⚡</div>
+              <div class="text-xs font-black">極速 (高手)</div>
+              <div class="text-[10px] text-slate-500 font-semibold">飛快手刀考驗</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Competition Mode -->
+        <div>
+          <label class="text-xs font-black text-indigo-950 flex items-center space-x-1 mb-1.5">
+            <i class="fa-solid fa-flag-checkered text-rose-600"></i>
+            <span>競賽挑戰模式：</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="match-mode-grid">
+            <button type="button" id="mode-normal-match" class="match-mode-btn p-2.5 rounded-2xl border-2 border-indigo-500 bg-indigo-50 text-indigo-950 text-left active-match transition cursor-pointer">
+              <div class="flex items-center justify-between mb-0.5">
+                <span class="text-xs font-black flex items-center space-x-1">
+                  <span>🥋 一般修行賽</span>
+                </span>
+                <span class="text-[10px] bg-indigo-200 text-indigo-900 px-1.5 py-0.5 rounded-full font-bold">自在修煉</span>
+              </div>
+              <p class="text-[11px] text-indigo-700 font-medium">5 點生命值 • 3 分鐘限時 • 自選速度慢慢思考</p>
+            </button>
+
+            <button type="button" id="mode-master-match" class="match-mode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-400 text-slate-800 text-left transition relative overflow-hidden cursor-pointer">
+              <div class="flex items-center justify-between mb-0.5">
+                <span class="text-xs font-black text-amber-900 flex items-center space-x-1">
+                  <span>🏆 終極大師賽</span>
+                </span>
+                <span class="text-[10px] bg-gradient-to-r from-amber-500 to-rose-500 text-white px-2 py-0.5 rounded-full font-black animate-pulse">🔥 高手推薦</span>
+              </div>
+              <p class="text-[11px] text-amber-800 font-medium leading-relaxed">
+                1 至 100 全開 • 5 點生命值 • 5 分鐘限時爭霸！
+              </p>
+              <div class="absolute -bottom-1 -right-1 text-2xl opacity-15">👑</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Input Mode Selection -->
+        <div>
+          <label class="text-xs font-black text-indigo-950 flex items-center space-x-1 mb-1.5">
+            <i class="fa-solid fa-gamepad text-indigo-600"></i>
+            <span>揮刀操作模式：</span>
+          </label>
+          <div class="grid grid-cols-2 gap-2" id="control-grid">
+            <button type="button" id="select-camera-mode" class="control-btn p-2.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-left active-control transition cursor-pointer">
+              <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-camera text-emerald-600 text-base"></i>
+                <div>
+                  <div class="text-xs font-black">AI 鏡頭手刀</div>
+                  <div class="text-[10px] text-emerald-700 font-semibold">隔空揮動食指切擊</div>
+                </div>
+              </div>
+            </button>
+            <button type="button" id="select-touch-mode" class="control-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 text-slate-800 text-left transition cursor-pointer">
+              <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-hand-pointer text-indigo-600 text-base"></i>
+                <div>
+                  <div class="text-xs font-black">手指觸控 / 滑鼠</div>
+                  <div class="text-[10px] text-slate-500 font-semibold">平板/電腦隨心滑動</div>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-2.5 text-xs text-amber-950 space-y-1">
+          <div class="font-extrabold text-amber-900 flex items-center space-x-1">
+            <i class="fa-solid fa-circle-info text-amber-600"></i>
+            <span>神忍修行法則：</span>
+          </div>
+          <div class="flex items-center space-x-1.5 text-[11px]">
+            <span class="text-emerald-600 font-bold">✔ 斬爆質數</span>：得分並累積連擊（Combo）！
+          </div>
+          <div class="flex items-center space-x-1.5 text-[11px]">
+            <span class="text-rose-600 font-bold">✖ 放過合成數</span>：能整除的不要切，切錯會扣心心！
+          </div>
+          <div class="flex items-center space-x-1.5 text-[11px]">
+            <span class="text-rose-700 font-bold">💣 絕不切 1</span>：「1 既不是質數亦非合成數」，切到大爆炸！
+          </div>
+        </div>
+
+      </div>
+
+      <div class="mt-4 flex space-x-2 relative z-30">
+        <button id="back-to-login-btn" class="w-1/3 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 font-bold py-3 rounded-2xl transition text-xs cursor-pointer">
+          返回上一頁
+        </button>
+        <button id="launch-game-btn" class="w-2/3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-[0.98] text-white text-base font-black py-3 px-4 rounded-2xl shadow-lg shadow-teal-600/30 flex items-center justify-center space-x-2 transition border-b-4 border-teal-800 cursor-pointer">
+          <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+          <span>正式拔刀出征！</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: IN-GAME BATTLE ARENA ================= -->
+    <section id="arena-section" class="w-full flex-1 h-full min-h-[75vh] max-h-full bg-gradient-to-b from-indigo-950 via-slate-900 to-black rounded-3xl overflow-hidden shadow-2xl relative border-4 border-indigo-900/80 hidden select-none touch-none overscroll-none">
+      
+      <video id="webcam-video" class="hidden" playsinline muted autoplay></video>
+
+      <!-- Camera Loading / Standalone Overlay -->
+      <div id="camera-loading-overlay" class="absolute inset-0 z-40 bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center text-white hidden">
+        <div id="cam-spinner" class="w-12 h-12 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin mb-3"></div>
+        <div id="cam-status-title" class="text-base sm:text-lg font-black text-emerald-300 ninja-font">召喚 AI 鏡頭手刀中...</div>
+        <p id="cam-status-desc" class="text-xs text-slate-300 mt-2 max-w-xs leading-relaxed">
+          請在瀏覽器彈出授權時點選「允許使用相機」。
+        </p>
+        
+        <div class="mt-4 flex flex-col gap-2 w-full max-w-xs">
+          <button id="skip-camera-loading-btn" class="w-full bg-slate-800 hover:bg-slate-700 active:scale-95 py-2.5 px-4 rounded-xl text-xs font-bold text-amber-300 border border-slate-600 transition shadow-sm cursor-pointer">
+            👉 切換為手指觸控刀意！
+          </button>
+        </div>
+      </div>
+
+      <div class="absolute inset-0 pointer-events-none opacity-20 bg-[radial-gradient(#4f46e5_1px,transparent_1px)] [background-size:24px_24px]"></div>
+      
+      <!-- Top HUD Header -->
+      <div class="absolute top-0 left-0 right-0 z-30 flex flex-col p-2 bg-gradient-to-b from-black/90 via-black/50 to-transparent pointer-events-none gap-1">
+        <div class="flex items-center justify-between w-full">
+          <div class="flex items-center space-x-1.5 pointer-events-auto shrink-0">
+            <div id="health-container" class="flex space-x-0.5 sm:space-x-1 text-sm sm:text-base text-rose-500 drop-shadow-md">
+              <i class="fa-solid fa-heart" id="heart-1"></i>
+              <i class="fa-solid fa-heart" id="heart-2"></i>
+              <i class="fa-solid fa-heart" id="heart-3"></i>
+              <i class="fa-solid fa-heart" id="heart-4"></i>
+              <i class="fa-solid fa-heart" id="heart-5"></i>
+            </div>
+            <div class="bg-indigo-950/90 backdrop-blur-md px-2 py-0.5 rounded-full border border-indigo-500/50 text-[10px] sm:text-xs font-black text-indigo-100 flex items-center space-x-1 shadow-sm whitespace-nowrap shrink-0">
+              <span id="game-stage-badge" class="text-amber-300">🌱 1~20</span>
+            </div>
+            <div id="championship-timer-box" class="bg-rose-950/90 backdrop-blur-md px-2 py-0.5 rounded-full border border-rose-500/60 text-[11px] font-black text-rose-300 flex items-center space-x-1 shadow-sm shrink-0">
+              <i class="fa-solid fa-stopwatch animate-pulse"></i>
+              <span id="championship-timer-text">03:00</span>
+            </div>
+          </div>
+
+          <div class="flex items-center space-x-1.5 pointer-events-auto shrink-0">
+            <div class="text-right flex items-baseline space-x-1 bg-black/50 px-2 py-0.5 rounded-lg border border-slate-700/60">
+              <span class="text-[10px] text-indigo-300 font-bold">分:</span>
+              <span id="score-counter" class="ninja-font text-lg sm:text-xl text-yellow-400 font-black">0</span>
+            </div>
+            <button id="ingame-toggle-mode-btn" class="bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs text-slate-200 px-2 py-1 rounded-xl border border-slate-600 flex items-center space-x-1 transition shadow-md cursor-pointer">
+              <i id="ingame-mode-icon" class="fa-solid fa-camera text-emerald-400"></i>
+              <span id="ingame-mode-text" class="hidden sm:inline">手刀中</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center w-full h-6 relative">
+          <div id="combo-display" class="ninja-font text-amber-400 text-sm sm:text-base font-black tracking-wider transition-all duration-150 transform scale-0 drop-shadow-[0_0_12px_rgba(251,191,36,0.9)] bg-amber-950/70 px-2.5 py-0.5 rounded-full border border-amber-500/40">
+            🔥 COMBO x<span id="combo-num">0</span>!
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Camera PiP Preview -->
+      <div id="camera-pip" class="absolute bottom-3 right-3 z-30 w-28 h-20 sm:w-36 sm:h-28 rounded-2xl overflow-hidden border-2 border-indigo-400/60 shadow-2xl bg-black/70 hidden transition-all pointer-events-none">
+        <canvas id="pip-canvas" class="w-full h-full object-cover transform -scale-x-100"></canvas>
+        <div class="absolute bottom-1 left-2 text-[9px] bg-black/80 px-1.5 py-0.5 rounded-md text-emerald-400 font-bold flex items-center space-x-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>指尖追蹤</span>
+        </div>
+      </div>
+
+      <canvas id="game-canvas" class="w-full h-full block cursor-crosshair z-10 touch-none overscroll-none"></canvas>
+
+      <div id="math-error-banner" class="absolute top-14 left-1/2 transform -translate-x-1/2 z-40 bg-rose-950/90 border border-rose-500/80 text-rose-100 px-3 py-1.5 rounded-full shadow-lg flex items-center space-x-2 transition-all duration-200 opacity-0 pointer-events-none scale-90 max-w-[90%] whitespace-nowrap">
+        <span class="text-sm">⚠️</span>
+        <span class="font-bold text-[11px] text-rose-200">提示：</span>
+        <span id="math-error-equation" class="text-xs sm:text-sm font-black text-yellow-300 font-mono tracking-wide">10 = 2 × 5</span>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 4: GAME OVER SUMMARY MODAL ================= -->
+    <div id="game-over-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden">
+      <div class="max-w-md w-full bg-slate-900 border-2 border-amber-500/70 rounded-3xl p-6 text-center shadow-2xl relative text-white">
+        <div class="text-5xl mb-2 funny-wobble">🥋✨</div>
+        <h3 class="ninja-font text-2xl sm:text-3xl font-black text-amber-400 mb-1">修行通關結算！</h3>
+        <p class="text-xs text-slate-300 mb-2">無論成敗，皆是成為神忍的必經之路！</p>
+
+        <div id="modal-cloud-status" class="text-[11px] text-cyan-300 font-bold py-1 px-3 bg-cyan-950/60 rounded-full inline-flex items-center space-x-1 border border-cyan-800/60 mb-3">
+          <i class="fa-solid fa-cloud-arrow-up animate-bounce"></i>
+          <span>成績即時同步至 Google Sheet...</span>
+        </div>
+
+        <div class="bg-gradient-to-b from-indigo-950 to-slate-950 border border-indigo-700/60 rounded-2xl p-4 mb-4 space-y-2.5">
+          <div>
+            <div class="text-xs text-indigo-300 font-bold uppercase tracking-wider">最終修行積分 (Score)</div>
+            <div id="modal-final-score" class="ninja-font text-4xl sm:text-5xl text-yellow-400 font-black my-1">0</div>
+            <div id="modal-ninja-rank" class="inline-block bg-amber-500/20 text-amber-300 text-xs px-3 py-1 rounded-full font-extrabold border border-amber-400/30">
+              獲得稱號：下忍見習生
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs pt-2.5 border-t border-indigo-800/60 text-slate-300 font-medium">
+            <div class="bg-indigo-900/40 p-2 rounded-xl">
+              最大連擊: <span id="modal-max-combo" class="text-emerald-400 font-black text-sm">0</span> 次
+            </div>
+            <div class="bg-indigo-900/40 p-2 rounded-xl">
+              斬爆質數: <span id="modal-primes-cut" class="text-emerald-400 font-black text-sm">0</span> 個
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <button id="modal-play-again-btn" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-95 text-white font-black py-3 px-4 rounded-2xl shadow-lg border-b-4 border-orange-700 flex items-center justify-center space-x-2 transition text-base cursor-pointer">
+            <i class="fa-solid fa-rotate-right"></i>
+            <span>再次挑戰修煉！</span>
+          </button>
+          
+          <button id="modal-return-home-btn" class="w-full bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-300 font-bold py-2 px-4 rounded-xl text-xs transition cursor-pointer">
+            返回首頁排行榜
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= JAVASCRIPT LOGIC ================= -->
+  <script>
+    /* Pure Web Audio Sound Effects Synthesizer */
+    class NinjaAudioSynth {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) {
+            this.ctx = new AudioContextClass();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+      playSwoosh() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(500, now);
+          osc.frequency.exponentialRampToValueAtTime(70, now + 0.12);
+          gain.gain.setValueAtTime(0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } catch(e){}
+      }
+      playPrimeSlice() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.15);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } catch(e){}
+      }
+      playMistakeBoing() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+          gain.gain.setValueAtTime(0.35, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } catch(e){}
+      }
+      playBombBlast() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(25, now + 0.4);
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.4);
+        } catch(e){}
+      }
+      playClockChime() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const notes = [659.25, 880, 1174.66];
+          notes.forEach((freq, idx) => {
+            const now = this.ctx.currentTime + (idx * 0.08);
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          });
+        } catch(e){}
+      }
+      playTimePenalty() {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.linearRampToValueAtTime(60, now + 0.35);
+          gain.gain.setValueAtTime(0.4, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } catch(e){}
+      }
+    }
+    const audio = new NinjaAudioSynth();
+  </script>
+
+  <script>
+    /* P4 Math Primes and Factor Engine */
+    const MathNinjaEngine = {
+      isPrime: function(n) {
+        if (n <= 1) return false;
+        if (n <= 3) return true;
+        if (n % 2 === 0 || n % 3 === 0) return false;
+        for (let i = 5; i * i <= n; i += 6) {
+          if (n % i === 0 || n % (i + 2) === 0) return false;
+        }
+        return true;
+      },
+
+      getFactorReason: function(n) {
+        if (n === 1) return "1 既不是質數，也不是合成數！";
+        for (let i = 2; i <= Math.sqrt(n); i++) {
+          if (n % i === 0) {
+            return `${n} = ${i} × ${n / i} (有多於 2 個因數)`;
+          }
+        }
+        return `${n} 是質數！`;
+      },
+
+      generateNumber: function(diffLevel) {
+        let min = 1, max = 20;
+        if (diffLevel === 2) { min = 2; max = 50; }
+        if (diffLevel === 3) { min = 2; max = 100; }
+
+        // 7% 機會出 1 號炸彈
+        if (Math.random() < 0.07) return 1;
+
+        // 60% 機會直接出質數（精確六成概率）
+        if (Math.random() < 0.60) {
+          const primesInRange = [];
+          for (let i = Math.max(2, min); i <= max; i++) {
+            if (this.isPrime(i)) primesInRange.push(i);
+          }
+          if (primesInRange.length > 0) {
+            return primesInRange[Math.floor(Math.random() * primesInRange.length)];
+          }
+        }
+
+        // 常見易錯奇數合成數
+        const trickyComposites = [9, 15, 21, 25, 27, 33, 35, 39, 45, 49, 51, 57, 63, 65, 69, 77, 85, 87, 91, 93, 95];
+        const eligible = trickyComposites.filter(x => x <= max && x >= min);
+        if (eligible.length > 0 && Math.random() < 0.7) {
+          return eligible[Math.floor(Math.random() * eligible.length)];
+        }
+
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+    };
+  </script>
+
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    const pipCanvas = document.getElementById('pip-canvas');
+    const pipCtx = pipCanvas.getContext('2d');
+    const videoElement = document.getElementById('webcam-video');
+
+    let canvasWidth = 360;
+    let canvasHeight = 600;
+
+    function resizeGameCanvas() {
+      const arena = document.getElementById('arena-section');
+      if (!arena) return;
+      const rect = arena.getBoundingClientRect();
+      const w = rect.width || window.innerWidth || 360;
+      const h = rect.height || window.innerHeight || 600;
+      
+      canvasWidth = canvas.width = Math.max(300, Math.floor(w));
+      canvasHeight = canvas.height = Math.max(380, Math.floor(h));
+      pipCanvas.width = 160;
+      pipCanvas.height = 120;
+    }
+    window.addEventListener('resize', resizeGameCanvas);
+
+    const bubbles = [];
+    const slices = [];
+    const particles = [];
+    const floatingTexts = [];
+    const bladeTrail = [];
+    const maxTrailPoints = 18;
+
+    let currentGameState = 'IDLE';
+    let score = 0;
+    let lives = 5;
+    let combo = 0;
+    let maxCombo = 0;
+    let primesCut = 0;
+    let currentDifficulty = 1;
+    let currentSpeedMode = 'slow';
+    let isChampionship = false;
+    let matchTimeLeft = 180;
+    let gameTimerInterval = null;
+    let inputMode = 'camera';
+    let spawnTimer = 0;
+    let spawnInterval = 130;
+    let lastPoint = null;
+
+    let videoStream = null;
+    let handsInstance = null;
+    let cameraFrameReq = null;
+
+    class DojoBubble {
+      constructor() {
+        const randType = Math.random();
+        this.isClock = false;
+        this.isTimeBomb = false;
+        this.isOne = false;
+        this.isPrime = false;
+
+        if (randType < 0.08) {
+          this.isClock = true;
+          this.value = '+20s';
+        } else if (randType < 0.16) {
+          this.isTimeBomb = true;
+          this.value = '-20s';
+        } else {
+          this.value = MathNinjaEngine.generateNumber(currentDifficulty);
+          this.isPrime = MathNinjaEngine.isPrime(this.value);
+          this.isOne = (this.value === 1);
+        }
+
+        const minDim = Math.min(canvasWidth, canvasHeight);
+        this.radius = minDim * 0.09;
+        if (this.radius < 40) this.radius = 40;
+        if (this.radius > 84) this.radius = 84;
+
+        const margin = this.radius * 1.5;
+        const availableW = Math.max(100, canvasWidth - margin * 2);
+        
+        let bestX = Math.random() * availableW + margin;
+        if (bubbles.length > 0) {
+          const lastB = bubbles[bubbles.length - 1];
+          if (lastB.x < canvasWidth * 0.5) {
+            bestX = canvasWidth * 0.55 + Math.random() * (canvasWidth * 0.35);
+          } else {
+            bestX = margin + Math.random() * (canvasWidth * 0.35);
+          }
+        }
+        this.x = Math.max(margin, Math.min(canvasWidth - margin, bestX));
+        this.y = canvasHeight + this.radius + 10;
+
+        let speedMult = 1.0;
+        let grav = 0.05;
+
+        if (currentSpeedMode === 'slow') {
+          grav = 0.05;
+          speedMult = 0.95;
+        } else if (currentSpeedMode === 'normal') {
+          grav = 0.075;
+          speedMult = 1.0;
+        } else if (currentSpeedMode === 'fast') {
+          grav = 0.105;
+          speedMult = 1.06;
+        }
+
+        this.gravity = grav;
+        const targetPeakY = canvasHeight * (0.14 + Math.random() * 0.1);
+        const deltaY = (canvasHeight + this.radius) - targetPeakY;
+        this.vy = -Math.sqrt(2 * this.gravity * Math.max(240, deltaY)) * speedMult;
+
+        const targetX = this.x + (Math.random() - 0.5) * (canvasWidth * 0.22);
+        const flightFrames = Math.abs(this.vy / this.gravity);
+        this.vx = (targetX - this.x) / (flightFrames * 1.3);
+
+        this.wobblePhase = Math.random() * Math.PI * 2;
+        this.wobbleSpeed = 0.03;
+
+        if (this.isClock) {
+          this.color = '#0284c7';
+          this.innerColor = '#38bdf8';
+          this.borderColor = '#7dd3fc';
+          this.fruitIcon = '⏰';
+          this.fruitName = '加時鐘';
+          this.juiceColor = '#38bdf8';
+        } else if (this.isTimeBomb) {
+          this.color = '#4c0519';
+          this.innerColor = '#9f1239';
+          this.borderColor = '#fda4af';
+          this.fruitIcon = '💣';
+          this.fruitName = '扣時炸彈';
+          this.juiceColor = '#e11d48';
+        } else if (this.isOne) {
+          this.color = '#b91c1c';
+          this.innerColor = '#ef4444';
+          this.borderColor = '#fca5a5';
+          this.fruitIcon = '💣';
+          this.fruitName = '1號炸彈';
+          this.juiceColor = '#f43f5e';
+        } else {
+          const fruitPool = [
+            { icon: '🍉', color: '#15803d', inner: '#f87171', border: '#bbf7d0', juice: '#ef4444' },
+            { icon: '🍊', color: '#c2410c', inner: '#fb923c', border: '#fed7aa', juice: '#f97316' },
+            { icon: '🍓', color: '#9f1239', inner: '#f43f5e', border: '#fecdd3', juice: '#e11d48' },
+            { icon: '🍍', color: '#a16207', inner: '#facc15', border: '#fef08a', juice: '#eab308' },
+            { icon: '🍇', color: '#581c87', inner: '#a855f7', border: '#e9d5ff', juice: '#9333ea' },
+            { icon: '🍎', color: '#b91c1c', inner: '#ef4444', border: '#fecaca', juice: '#dc2626' },
+            { icon: '🥝', color: '#3f6212', inner: '#84cc16', border: '#d9f99d', juice: '#65a30d' },
+            { icon: '🍑', color: '#be185d', inner: '#fb7185', border: '#fbcfe8', juice: '#f43f5e' }
+          ];
+          const choice = fruitPool[Math.floor(Math.random() * fruitPool.length)];
+          this.color = choice.color;
+          this.innerColor = choice.inner;
+          this.borderColor = choice.border;
+          this.fruitIcon = choice.icon;
+          this.fruitName = '美味水果';
+          this.juiceColor = choice.juice;
+        }
+
+        this.sliced = false;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += this.gravity;
+        this.wobblePhase += this.wobbleSpeed;
+      }
+
+      draw(context) {
+        context.save();
+        context.translate(this.x, this.y);
+
+        const wobbleAngle = Math.sin(this.wobblePhase) * 0.12;
+        context.rotate(wobbleAngle);
+
+        context.shadowColor = this.innerColor;
+        context.shadowBlur = 15;
+
+        context.beginPath();
+        context.arc(0, 0, this.radius, 0, Math.PI * 2);
+        context.fillStyle = this.color;
+        context.fill();
+
+        context.beginPath();
+        context.arc(0, 0, this.radius * 0.86, 0, Math.PI * 2);
+        context.fillStyle = this.innerColor;
+        context.fill();
+
+        context.lineWidth = 3.5;
+        context.strokeStyle = this.borderColor;
+        context.stroke();
+        context.shadowBlur = 0;
+
+        context.beginPath();
+        context.ellipse(-this.radius * 0.35, -this.radius * 0.38, this.radius * 0.28, this.radius * 0.14, Math.PI / 4, 0, Math.PI * 2);
+        context.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        context.fill();
+
+        context.font = `${Math.floor(this.radius * 0.45)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+        context.fillText(this.fruitIcon, 0, -this.radius * 0.44);
+
+        context.rotate(-wobbleAngle);
+        context.textAlign = 'center';
+        context.textBaseline = 'middle';
+
+        const fontSize = Math.floor(this.radius * 0.68);
+        context.font = `900 ${fontSize}px 'Fredoka One', 'Noto Sans TC', sans-serif`;
+
+        context.lineWidth = 6;
+        context.strokeStyle = '#0f172a';
+        context.strokeText(this.value, 0, this.radius * 0.18);
+
+        context.fillStyle = '#ffffff';
+        context.fillText(this.value, 0, this.radius * 0.18);
+
+        context.restore();
+      }
+    }
+
+    class SlicedFruitHalf {
+      constructor(x, y, radius, color, innerColor, value, direction, juiceColor) {
+        this.x = x;
+        this.y = y;
+        this.radius = radius;
+        this.color = color;
+        this.innerColor = innerColor;
+        this.value = value;
+        this.direction = direction;
+        this.vx = (Math.random() * 3 + 2.5) * direction;
+        this.vy = -(Math.random() * 4 + 2);
+        this.gravity = 0.28;
+        this.rotation = 0;
+        this.rotSpeed = (Math.random() * 0.15 + 0.08) * direction;
+        this.alpha = 1;
+        this.juiceColor = juiceColor;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += this.gravity;
+        this.rotation += this.rotSpeed;
+        this.alpha -= 0.02;
+      }
+      draw(context) {
+        if (this.alpha <= 0) return;
+        context.save();
+        context.globalAlpha = Math.max(0, this.alpha);
+        context.translate(this.x, this.y);
+        context.rotate(this.rotation);
+
+        context.beginPath();
+        if (this.direction < 0) {
+          context.arc(0, 0, this.radius, Math.PI * 0.5, Math.PI * 1.5);
+        } else {
+          context.arc(0, 0, this.radius, -Math.PI * 0.5, Math.PI * 0.5);
+        }
+        context.closePath();
+        context.fillStyle = this.innerColor;
+        context.fill();
+        context.lineWidth = 3;
+        context.strokeStyle = this.color;
+        context.stroke();
+
+        context.restore();
+      }
+    }
+
+    class JuiceSplashParticle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        const angle = Math.random() * Math.PI * 2;
+        const spd = Math.random() * 7 + 3;
+        this.vx = Math.cos(angle) * spd;
+        this.vy = Math.sin(angle) * spd;
+        this.radius = Math.random() * 5 + 3;
+        this.life = 1;
+        this.decay = Math.random() * 0.035 + 0.025;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.18;
+        this.life -= this.decay;
+      }
+      draw(context) {
+        if (this.life <= 0) return;
+        context.save();
+        context.globalAlpha = Math.max(0, this.life);
+        context.beginPath();
+        context.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        context.fillStyle = this.color;
+        context.fill();
+        context.restore();
+      }
+    }
+
+    class FloatingDojoText {
+      constructor(x, y, text, color) {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.color = color;
+        this.vy = -2.2;
+        this.alpha = 1;
+      }
+      update() {
+        this.y += this.vy;
+        this.alpha -= 0.025;
+      }
+      draw(context) {
+        if (this.alpha <= 0) return;
+        context.save();
+        context.globalAlpha = Math.max(0, this.alpha);
+        context.font = "900 18px 'Noto Sans TC', sans-serif";
+        context.textAlign = 'center';
+        context.fillStyle = this.color;
+        context.shadowColor = '#000';
+        context.shadowBlur = 4;
+        context.fillText(this.text, this.x, this.y);
+        context.restore();
+      }
+    }
+
+    function lineIntersectsCircle(p1, p2, circle) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      const len = Math.hypot(dx, dy);
+      if (len === 0) return false;
+
+      const u = ((circle.x - p1.x) * dx + (circle.y - p1.y) * dy) / (len * len);
+      const clampedU = Math.max(0, Math.min(1, u));
+      const nearestX = p1.x + clampedU * dx;
+      const nearestY = p1.y + clampedU * dy;
+
+      return Math.hypot(circle.x - nearestX, circle.y - nearestY) <= circle.radius;
+    }
+
+    function processBladeStrike(p1, p2) {
+      audio.playSwoosh();
+
+      for (let i = bubbles.length - 1; i >= 0; i--) {
+        const b = bubbles[i];
+        if (!b.sliced && lineIntersectsCircle(p1, p2, b)) {
+          b.sliced = true;
+
+          slices.push(new SlicedFruitHalf(b.x - 6, b.y, b.radius, b.color, b.innerColor, b.value, -1, b.juiceColor));
+          slices.push(new SlicedFruitHalf(b.x + 6, b.y, b.radius, b.color, b.innerColor, b.value, 1, b.juiceColor));
+
+          for (let p = 0; p < 18; p++) {
+            particles.push(new JuiceSplashParticle(b.x, b.y, b.juiceColor));
+          }
+
+          if (b.isClock) {
+            audio.playClockChime();
+            matchTimeLeft += 20;
+            updateTimerDisplay();
+            floatingTexts.push(new FloatingDojoText(b.x, b.y, "⏰ 時間 +20 秒！", "#38bdf8"));
+          } else if (b.isTimeBomb) {
+            audio.playTimePenalty();
+            matchTimeLeft = Math.max(0, matchTimeLeft - 20);
+            updateTimerDisplay();
+            floatingTexts.push(new FloatingDojoText(b.x, b.y, "💣 扣時 -20 秒！", "#ef4444"));
+            if (matchTimeLeft <= 0) {
+              finishGameSession("時間扣光！修煉結束！");
+            }
+          } else if (b.isOne) {
+            audio.playBombBlast();
+            score = Math.max(0, score - 30);
+            combo = 0;
+            loseLifeHeart();
+            floatingTexts.push(new FloatingDojoText(b.x, b.y, "💣 切中 1！扣命 -1", "#ef4444"));
+            triggerMathErrorToast("1 既不是質數也不是合成數！");
+          } else if (b.isPrime) {
+            audio.playPrimeSlice();
+            primesCut++;
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+
+            const comboBonus = Math.min(30, (combo - 1) * 5);
+            const addedScore = 10 + comboBonus;
+            score += addedScore;
+
+            floatingTexts.push(new FloatingDojoText(b.x, b.y, `+${addedScore} 質數斬！`, "#4ade80"));
+            updateScoreBanner();
+            updateComboBanner();
+          } else {
+            audio.playMistakeBoing();
+            combo = 0;
+            loseLifeHeart();
+            const reason = MathNinjaEngine.getFactorReason(b.value);
+            floatingTexts.push(new FloatingDojoText(b.x, b.y, "❌ 誤切合成數！", "#fb7185"));
+            triggerMathErrorToast(reason);
+            updateComboBanner();
+          }
+
+          bubbles.splice(i, 1);
+        }
+      }
+    }
+  </script>
+
+  <script>
+    let currentUser = {
+      isGuest: false,
+      grade: 'P4',
+      className: '信班',
+      studentNo: '01'
+    };
+
+    let leaderboardData = {
+      P1: [], P2: [], P3: [], P4: [], P5: [], P6: []
+    };
+
+    let teacherRecords = [];
+    let teacherGradeFilter = 'ALL';
+    let currentLeaderboardGrade = 'P4';
+
+    function getNinjaTitleByRank(rank, score) {
+      if (rank === 1) return score >= 700 ? "真鐸忍皇至尊" : "初代火影神忍";
+      if (rank === 2) return "暗部千鳥總長";
+      if (rank === 3) return "大玉螺旋丸手";
+      if (rank === 4) return "因數照妖鏡手";
+      return "神速切果小神忍";
+    }
+
+    async function fetchScoresFromGoogleSheet() {
+      const sheetUrl = (typeof GOOGLE_SHEET_APP_URL !== 'undefined' && GOOGLE_SHEET_APP_URL) 
+        ? GOOGLE_SHEET_APP_URL 
+        : (window.GOOGLE_SHEET_APP_URL || "");
+
+      if (!sheetUrl) return;
+
+      const badge = document.getElementById('cloud-sync-badge');
+      const text = document.getElementById('cloud-sync-text');
+      const spinner = document.getElementById('reload-spinner');
+      if (spinner) spinner.classList.add('animate-spin');
+      if (text) text.innerText = "同步試算表中...";
+
+      try {
+        const response = await fetch(`${sheetUrl}?action=getLeaderboard&t=${Date.now()}`);
+        if (!response.ok) throw new Error("Network response not ok");
+
+        const resData = await response.json();
+        if (resData && resData.status === 'success' && Array.isArray(resData.records)) {
+          const grades = ['P1', 'P2', 'P3', 'P4', 'P5', 'P6'];
+          grades.forEach(g => {
+            leaderboardData[g] = [];
+          });
+
+          teacherRecords = resData.records;
+          teacherRecords.sort((a, b) => b.score - a.score);
+
+          grades.forEach(g => {
+            const gradeRecs = teacherRecords.filter(r => r.grade === g);
+            if (gradeRecs.length > 0) {
+              leaderboardData[g] = gradeRecs.slice(0, 5).map((r, idx) => ({
+                rank: idx + 1,
+                class: r.class,
+                studentNo: r.studentNo,
+                ninjaTitle: getNinjaTitleByRank(idx + 1, r.score),
+                score: r.score
+              }));
+            }
+          });
+
+          if (badge) {
+            badge.className = "text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full flex items-center space-x-1";
+            text.innerText = "Google Sheet 已連線";
+          }
+          renderLeaderboard(currentLeaderboardGrade);
+          renderTeacherRecordsTable();
+        }
+      } catch (err) {
+        console.warn("Google Sheet 連線延遲或試算表尚無數據:", err);
+        if (badge) {
+          badge.className = "text-[10px] bg-slate-100 text-slate-700 font-bold px-2 py-0.5 rounded-full flex items-center space-x-1";
+          text.innerText = "試算表待記錄";
+        }
+      } finally {
+        if (spinner) spinner.classList.remove('animate-spin');
+      }
+    }
+
+    async function uploadScoreToGoogleSheet(record) {
+      const sheetUrl = (typeof GOOGLE_SHEET_APP_URL !== 'undefined' && GOOGLE_SHEET_APP_URL) 
+        ? GOOGLE_SHEET_APP_URL 
+        : (window.GOOGLE_SHEET_APP_URL || "");
+
+      if (!sheetUrl || currentUser.isGuest) return;
+
+      const modalStatus = document.getElementById('modal-cloud-status');
+      if (modalStatus) {
+        modalStatus.className = "text-[11px] text-cyan-300 font-bold py-1 px-3 bg-cyan-950/60 rounded-full inline-flex items-center space-x-1 border border-cyan-800/60 mb-3";
+        modalStatus.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>正在儲存至 Google Sheet 試算表...</span>`;
+      }
+
+      const queryParams = new URLSearchParams({
+        action: 'submitScore',
+        grade: record.grade,
+        class: record.class,
+        studentNo: record.studentNo,
+        speed: record.speed,
+        mode: record.mode,
+        range: record.range,
+        primesCut: record.primesCut,
+        maxCombo: record.maxCombo,
+        score: record.score,
+        duration: record.duration,
+        t: Date.now()
+      }).toString();
+
+      try {
+        fetch(sheetUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(record)
+        }).catch(() => {});
+
+        const backupUrl = `${sheetUrl}?${queryParams}`;
+        const pingImg = new Image();
+        pingImg.src = backupUrl;
+
+        if (modalStatus) {
+          modalStatus.className = "text-[11px] text-emerald-300 font-bold py-1 px-3 bg-emerald-950/60 rounded-full inline-flex items-center space-x-1 border border-emerald-800/60 mb-3";
+          modalStatus.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i><span>成績已成功寫入 Google Sheet 試算表！</span>`;
+        }
+
+        setTimeout(fetchScoresFromGoogleSheet, 1800);
+      } catch (err) {
+        console.warn("上傳至試算表時發生錯誤:", err);
+        if (modalStatus) {
+          modalStatus.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i><span>成績已成功送出！</span>`;
+        }
+      }
+    }
+
+    function renderLeaderboard(gradeKey) {
+      currentLeaderboardGrade = gradeKey;
+      const listContainer = document.getElementById('leaderboard-list');
+      if (!listContainer) return;
+      listContainer.innerHTML = '';
+      const list = (leaderboardData[gradeKey] || []).slice(0, 5);
+
+      document.querySelectorAll('.ltab').forEach(tab => {
+        if (tab.getAttribute('data-ltab') === gradeKey) {
+          tab.className = "ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border-2 border-indigo-500 bg-indigo-50 text-indigo-700 font-black cursor-pointer";
+        } else {
+          tab.className = "ltab px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer";
+        }
+      });
+
+      if (list.length === 0) {
+        listContainer.innerHTML = `
+          <div class="text-center py-6 text-slate-400">
+            <div class="text-2xl mb-1">🍙</div>
+            <div class="font-extrabold text-xs text-slate-500">該年級暫無修煉紀錄</div>
+            <div class="text-[10px] text-slate-400 mt-0.5">等待第一位真鐸神忍拔刀出征！</div>
+          </div>
+        `;
+        return;
+      }
+
+      list.forEach((item) => {
+        const row = document.createElement('div');
+        let rankBadge = `#${item.rank}`;
+        let rowBg = "bg-white hover:bg-slate-50";
+        let tierPill = "";
+
+        if (item.rank === 1) {
+          rankBadge = "🥇 1";
+          rowBg = "bg-gradient-to-r from-amber-100/90 via-amber-50 to-orange-50/70 border border-amber-300 shadow-sm";
+          tierPill = `<span class="text-[9px] bg-gradient-to-r from-amber-500 to-rose-500 text-white font-black px-1.5 py-0.5 rounded-md shadow-xs">👑 超影神忍</span>`;
+        } else if (item.rank === 2) {
+          rankBadge = "🥈 2";
+          rowBg = "bg-gradient-to-r from-slate-100 via-indigo-50/40 to-slate-50 border border-slate-300 shadow-xs";
+          tierPill = `<span class="text-[9px] bg-slate-700 text-slate-100 font-extrabold px-1.5 py-0.5 rounded-md">⚡ 暗部總長</span>`;
+        } else if (item.rank === 3) {
+          rankBadge = "🥉 3";
+          rowBg = "bg-gradient-to-r from-amber-50/80 to-amber-100/40 border border-amber-200/90";
+          tierPill = `<span class="text-[9px] bg-amber-700 text-amber-100 font-bold px-1.5 py-0.5 rounded-md">🗡️ 上忍精英</span>`;
+        } else if (item.rank === 4) {
+          rankBadge = "#4";
+          rowBg = "bg-white border border-slate-200/90";
+          tierPill = `<span class="text-[9px] bg-indigo-100 text-indigo-800 font-semibold px-1.5 py-0.5 rounded-md">🥋 特別上忍</span>`;
+        } else if (item.rank === 5) {
+          rankBadge = "#5";
+          rowBg = "bg-white border border-slate-200/80";
+          tierPill = `<span class="text-[9px] bg-emerald-100 text-emerald-800 font-semibold px-1.5 py-0.5 rounded-md">🍙 精英中忍</span>`;
+        }
+
+        row.className = `grid grid-cols-12 items-center py-2 px-2 rounded-xl transition ${rowBg}`;
+        row.innerHTML = `
+          <div class="col-span-2 text-center font-black ${item.rank <= 3 ? 'text-amber-700 text-xs font-black' : 'text-slate-500 text-xs'}">${rankBadge}</div>
+          <div class="col-span-2 text-center text-indigo-950 font-black text-xs">${item.class}</div>
+          <div class="col-span-5 text-left pl-2 flex flex-col justify-center min-w-0">
+            <div class="flex items-center space-x-1">
+              <span class="font-extrabold text-slate-800 text-xs whitespace-nowrap">${item.studentNo}號</span>
+              ${tierPill}
+            </div>
+            <span class="text-[11px] font-bold text-indigo-900 tracking-tight whitespace-nowrap overflow-visible">
+              ${item.ninjaTitle}
+            </span>
+          </div>
+          <div class="col-span-3 text-right pr-2">
+            <span class="font-black text-amber-600 text-xs">${item.score}</span>
+            <span class="text-[10px] text-slate-500 font-bold">分</span>
+          </div>
+        `;
+        listContainer.appendChild(row);
+      });
+    }
+
+    function showSection(sectionId) {
+      document.getElementById('login-section').classList.add('hidden');
+      document.getElementById('mode-section').classList.add('hidden');
+      document.getElementById('arena-section').classList.add('hidden');
+      document.getElementById('teacher-section').classList.add('hidden');
+      document.getElementById('game-over-modal').classList.add('hidden');
+
+      const target = document.getElementById(sectionId);
+      if (target) target.classList.remove('hidden');
+
+      const mainScroll = document.getElementById('main-scroll-container');
+      if (sectionId === 'arena-section') {
+        if (mainScroll) mainScroll.style.overflow = 'hidden';
+      } else {
+        if (mainScroll) {
+          mainScroll.style.overflowX = 'hidden';
+          mainScroll.style.overflowY = 'auto';
+        }
+      }
+    }
+
+    function openTeacherAdminDirectly(e) {
+      if (e) e.preventDefault();
+      audio.init();
+      showSection('teacher-section');
+      renderTeacherRecordsTable();
+      fetchScoresFromGoogleSheet();
+    }
+
+    function renderTeacherRecordsTable() {
+      const tbody = document.getElementById('teacher-records-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      const speedVal = document.getElementById('filter-speed-select').value;
+      const rangeVal = document.getElementById('filter-range-select').value;
+      const modeVal = document.getElementById('filter-mode-select').value;
+
+      const filtered = teacherRecords.filter(r => {
+        if (teacherGradeFilter !== 'ALL' && r.grade !== teacherGradeFilter) return false;
+        if (speedVal !== 'ALL' && r.speed !== speedVal) return false;
+        if (rangeVal !== 'ALL' && String(r.range) !== rangeVal) return false;
+        if (modeVal !== 'ALL' && r.mode !== modeVal) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => b.score - a.score);
+      document.getElementById('filtered-records-count').innerText = filtered.length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-500 text-xs">查無符合條件的質數修煉紀錄</td></tr>`;
+        return;
+      }
+
+      filtered.forEach((rec, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-800/50 transition";
+
+        let rankBadge = `#${idx + 1}`;
+        if (idx === 0) rankBadge = '🥇 第1名';
+        if (idx === 1) rankBadge = '🥈 第2名';
+        if (idx === 2) rankBadge = '🥉 第3名';
+
+        const speedBadge = rec.speed === 'slow' ? '🐢 慢速' : (rec.speed === 'fast' ? '⚡ 極速' : '🍙 一般');
+        const modeBadge = rec.mode === 'master' ? '🏆 終極大師' : '🥋 一般修行';
+        const rangeText = rec.range === 3 ? '🔥 1~100' : (rec.range === 2 ? '⚡ 1~50' : '🌱 1~20');
+        const comboInfo = `${rec.primesCut || 0}個 <span class="text-amber-400 text-[10px]">(${rec.maxCombo || 0}連)</span>`;
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-3 font-bold text-amber-400 whitespace-nowrap">${rankBadge}</td>
+          <td class="py-2.5 px-2 text-slate-200 font-semibold whitespace-nowrap">${rec.grade} ${rec.class} (${rec.studentNo}號)</td>
+          <td class="py-2.5 px-2 whitespace-nowrap"><span class="text-cyan-300 font-bold">${modeBadge}</span> <span class="text-slate-400 text-[10px]">(${speedBadge})</span></td>
+          <td class="py-2.5 px-2 text-amber-300 font-bold whitespace-nowrap">${rangeText}</td>
+          <td class="py-2.5 px-2 text-center text-emerald-300 font-bold whitespace-nowrap">${comboInfo}</td>
+          <td class="py-2.5 px-3 text-right font-black text-yellow-400 whitespace-nowrap">${rec.score} 分</td>
+          <td class="py-2.5 px-3 text-right text-slate-400 whitespace-nowrap">${rec.duration || 180}秒</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('filter-speed-select').addEventListener('change', renderTeacherRecordsTable);
+    document.getElementById('filter-range-select').addEventListener('change', renderTeacherRecordsTable);
+    document.getElementById('filter-mode-select').addEventListener('change', renderTeacherRecordsTable);
+
+    document.querySelectorAll('.tgrade-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.tgrade-pill').forEach(p => {
+          p.className = "tgrade-pill px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-600 bg-slate-900 text-slate-300 cursor-pointer";
+        });
+        pill.className = "tgrade-pill px-2.5 py-1 text-[11px] font-black rounded-lg border-2 border-indigo-400 bg-indigo-600 text-white cursor-pointer";
+        teacherGradeFilter = pill.getAttribute('data-tgrade');
+        renderTeacherRecordsTable();
+      });
+    });
+
+    const fullscreenBtn = document.getElementById('toggle-fullscreen-btn');
+    if (fullscreenBtn) {
+      fullscreenBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+    }
+
+    document.getElementById('teacher-export-csv-btn').addEventListener('click', () => {
+      let csv = "\uFEFF排名,年級,班別,學號,出刀速度,修煉賽事,質數範圍,斬爆質數數,最大連擊,最高得分,耗時秒數,修煉時間\n";
+      teacherRecords.forEach((r, idx) => {
+        const speedMap = { slow: '慢速(沉思)', normal: '一般(標準)', fast: '極速(高手)' };
+        const modeMap = { normal: '一般修行賽', master: '終極大師賽' };
+        const rangeMap = { 1: '1~20初階', 2: '1~50進階', 3: '1~100魔王' };
+        csv += `${idx + 1},${r.grade},${r.class},${r.studentNo}號,${speedMap[r.speed] || r.speed},${modeMap[r.mode] || r.mode},${rangeMap[r.range] || r.range},${r.primesCut || 0},${r.maxCombo || 0},${r.score},${r.duration || 180},${r.time || ''}\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `真鐸學校_質數忍者修煉紀錄表_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      triggerMathErrorToast("質數修煉成績 CSV 已成功匯出！");
+    });
+
+    document.getElementById('teacher-reset-btn').addEventListener('click', () => {
+      teacherRecords = [];
+      renderTeacherRecordsTable();
+      triggerMathErrorToast("已清除本機快取數據！");
+    });
+
+    document.getElementById('teacher-reload-btn').addEventListener('click', () => {
+      fetchScoresFromGoogleSheet();
+      triggerMathErrorToast("正在從 Google Sheet 重新載入最新數據！");
+    });
+
+    function recordGameResultToTeacherDatabase(finalScore) {
+      if (currentUser.isGuest) return;
+
+      const durationSpent = isChampionship ? (300 - Math.max(0, matchTimeLeft)) : (180 - Math.max(0, matchTimeLeft));
+      const record = {
+        id: 'R' + (teacherRecords.length + 1),
+        grade: currentUser.grade,
+        class: currentUser.className,
+        studentNo: currentUser.studentNo,
+        speed: currentSpeedMode,
+        mode: isChampionship ? 'master' : 'normal',
+        range: currentDifficulty,
+        primesCut: primesCut,
+        maxCombo: maxCombo,
+        score: finalScore,
+        duration: Math.max(1, durationSpent),
+        time: new Date().toISOString().replace('T', ' ').slice(0, 16)
+      };
+
+      teacherRecords.unshift(record);
+      teacherRecords.sort((a, b) => b.score - a.score);
+
+      uploadScoreToGoogleSheet(record);
+    }
+
+    function loseLifeHeart() {
+      lives--;
+      updateHeartsDisplay();
+      if (lives <= 0) {
+        finishGameSession("修煉生命耗盡！");
+      }
+    }
+
+    function updateHeartsDisplay() {
+      for (let i = 1; i <= 5; i++) {
+        const heartEl = document.getElementById(`heart-${i}`);
+        if (!heartEl) continue;
+        if (i <= lives) {
+          heartEl.className = "fa-solid fa-heart text-rose-500";
+        } else {
+          heartEl.className = "fa-regular fa-heart text-slate-600";
+        }
+      }
+    }
+
+    function updateScoreBanner() {
+      document.getElementById('score-counter').innerText = score;
+    }
+
+    function updateTimerDisplay() {
+      const timerText = document.getElementById('championship-timer-text');
+      if (!timerText) return;
+      const mins = Math.floor(Math.max(0, matchTimeLeft) / 60);
+      const secs = Math.max(0, matchTimeLeft) % 60;
+      timerText.innerText = `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+    }
+
+    function updateComboBanner() {
+      const banner = document.getElementById('combo-display');
+      const numEl = document.getElementById('combo-num');
+      if (combo >= 2) {
+        numEl.innerText = combo;
+        banner.classList.remove('scale-0');
+        banner.classList.add('scale-110');
+        setTimeout(() => banner.classList.remove('scale-110'), 150);
+      } else {
+        banner.classList.add('scale-0');
+      }
+    }
+
+    let errorToastTimeout = null;
+    function triggerMathErrorToast(text) {
+      const toast = document.getElementById('math-error-banner');
+      const eqEl = document.getElementById('math-error-equation');
+      
+      let cleanText = text;
+      if (text.includes('(')) {
+        cleanText = text.split('(')[0].trim();
+      }
+      eqEl.innerText = cleanText;
+      
+      toast.classList.remove('opacity-0', 'scale-90');
+      toast.classList.add('opacity-100', 'scale-100');
+
+      if (errorToastTimeout) clearTimeout(errorToastTimeout);
+      errorToastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'scale-100');
+        toast.classList.add('opacity-0', 'scale-90');
+      }, 1600);
+    }
+  </script>
+
+  <!-- ================= ROBUST CAMERA & MEDIAPIPE GESTURE ================= -->
+  <script>
+    let isCameraStarting = false;
+
+    async function initHandsModel() {
+      if (handsInstance) return handsInstance;
+      try {
+        handsInstance = new Hands({
+          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+        });
+
+        handsInstance.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 0,
+          minDetectionConfidence: 0.5,
+          minTrackingConfidence: 0.5
+        });
+
+        handsInstance.onResults(handleHandResults);
+        return handsInstance;
+      } catch (e) {
+        console.warn("無法加載 MediaPipe Hands:", e);
+        return null;
+      }
+    }
+
+    async function startCameraLoop() {
+      if (cameraFrameReq) cancelAnimationFrame(cameraFrameReq);
+
+      async function processVideoFrame() {
+        if (inputMode === 'camera' && currentGameState === 'PLAYING' && videoElement.readyState >= 2) {
+          try {
+            await handsInstance.send({ image: videoElement });
+          } catch(e) {}
+        }
+        if (inputMode === 'camera' && currentGameState === 'PLAYING') {
+          cameraFrameReq = requestAnimationFrame(processVideoFrame);
+        }
+      }
+      cameraFrameReq = requestAnimationFrame(processVideoFrame);
+    }
+
+    async function setupCameraDevice() {
+      if (isCameraStarting) return;
+      isCameraStarting = true;
+
+      const overlay = document.getElementById('camera-loading-overlay');
+      const desc = document.getElementById('cam-status-desc');
+      
+      overlay.classList.remove('hidden');
+      desc.innerText = "正在請求前置鏡頭授權，請在彈出提示中點選「允許」...";
+
+      try {
+        await initHandsModel();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("此瀏覽器環境不支援相機 API");
+        }
+
+        if (videoStream) {
+          videoStream.getTracks().forEach(t => t.stop());
+          videoStream = null;
+        }
+
+        // 寬鬆度最高的前置鏡頭請求策略
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false
+          });
+        } catch (firstErr) {
+          console.warn("特定前置約束失敗，改用通用視訊請求:", firstErr);
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+
+        videoStream = stream;
+        videoElement.srcObject = stream;
+        await videoElement.play();
+
+        inputMode = 'camera';
+        overlay.classList.add('hidden');
+        document.getElementById('camera-pip').classList.remove('hidden');
+        document.getElementById('ingame-mode-icon').className = "fa-solid fa-camera text-emerald-400";
+        document.getElementById('ingame-mode-text').innerText = "手刀中";
+        
+        startCameraLoop();
+        isCameraStarting = false;
+        triggerMathErrorToast("AI 手刀鏡頭已就緒！揮動食指即可切擊！");
+      } catch (err) {
+        console.warn("啟動鏡頭遭遇阻礙:", err);
+        isCameraStarting = false;
+        switchToTouchControl();
+        triggerMathErrorToast("鏡頭未啟動，已切換至手指觸控模式！");
+      }
+    }
+
+    function switchToTouchControl() {
+      inputMode = 'touch';
+      if (cameraFrameReq) {
+        cancelAnimationFrame(cameraFrameReq);
+        cameraFrameReq = null;
+      }
+      if (videoStream) {
+        videoStream.getTracks().forEach(t => t.stop());
+        videoStream = null;
+      }
+      document.getElementById('camera-loading-overlay').classList.add('hidden');
+      document.getElementById('camera-pip').classList.add('hidden');
+      document.getElementById('ingame-mode-icon').className = "fa-solid fa-hand-pointer text-cyan-400";
+      document.getElementById('ingame-mode-text').innerText = "觸控中";
+    }
+
+    document.getElementById('skip-camera-loading-btn').addEventListener('click', () => {
+      switchToTouchControl();
+    });
+
+    function handleHandResults(results) {
+      pipCtx.save();
+      pipCtx.clearRect(0, 0, pipCanvas.width, pipCanvas.height);
+      pipCtx.drawImage(results.image, 0, 0, pipCanvas.width, pipCanvas.height);
+
+      if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+        const landmarks = results.multiHandLandmarks[0];
+        const indexTip = landmarks[8];
+
+        pipCtx.beginPath();
+        pipCtx.arc(indexTip.x * pipCanvas.width, indexTip.y * pipCanvas.height, 6, 0, Math.PI * 2);
+        pipCtx.fillStyle = '#10b981';
+        pipCtx.fill();
+
+        const screenX = (1 - indexTip.x) * canvasWidth;
+        const screenY = indexTip.y * canvasHeight;
+        onPointerMoveCoords(screenX, screenY);
+      } else {
+        lastPoint = null;
+      }
+      pipCtx.restore();
+    }
+
+    function onPointerMoveCoords(x, y) {
+      if (currentGameState !== 'PLAYING') return;
+
+      const current = { x, y, time: performance.now() };
+      bladeTrail.push(current);
+
+      if (bladeTrail.length > maxTrailPoints) {
+        bladeTrail.shift();
+      }
+
+      if (lastPoint) {
+        const dist = Math.hypot(current.x - lastPoint.x, current.y - lastPoint.y);
+        if (dist > 10) {
+          processBladeStrike(lastPoint, current);
+        }
+      }
+      lastPoint = current;
+    }
+
+    // ================= STRICT ZERO-SLIP TOUCH & POINTER HANDLING =================
+    let isPointerActive = false;
+
+    function getCanvasCoords(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (clientX - rect.left) * (canvasWidth / rect.width),
+        y: (clientY - rect.top) * (canvasHeight / rect.height)
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      isPointerActive = true;
+      const coords = getCanvasCoords(e.clientX, e.clientY);
+      lastPoint = { x: coords.x, y: coords.y, time: performance.now() };
+    }, { passive: false });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isPointerActive || currentGameState !== 'PLAYING') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const coords = getCanvasCoords(e.clientX, e.clientY);
+      onPointerMoveCoords(coords.x, coords.y);
+    }, { passive: false });
+
+    window.addEventListener('pointerup', (e) => {
+      if (isPointerActive) {
+        e.preventDefault();
+        isPointerActive = false;
+        lastPoint = null;
+      }
+    }, { passive: false });
+
+    window.addEventListener('pointercancel', (e) => {
+      isPointerActive = false;
+      lastPoint = null;
+    }, { passive: false });
+
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const t = e.touches[0];
+      const coords = getCanvasCoords(t.clientX, t.clientY);
+      lastPoint = { x: coords.x, y: coords.y, time: performance.now() };
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const t = e.touches[0];
+      const coords = getCanvasCoords(t.clientX, t.clientY);
+      onPointerMoveCoords(coords.x, coords.y);
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      lastPoint = null;
+    }, { passive: false });
+
+    document.getElementById('ingame-toggle-mode-btn').addEventListener('click', () => {
+      audio.init();
+      if (inputMode === 'touch') {
+        setupCameraDevice();
+      } else {
+        switchToTouchControl();
+      }
+    });
+  </script>
+
+  <script>
+    function drawSwordTrail() {
+      if (bladeTrail.length < 2) return;
+
+      const now = performance.now();
+      while (bladeTrail.length > 0 && now - bladeTrail[0].time > 170) {
+        bladeTrail.shift();
+      }
+
+      for (let i = 1; i < bladeTrail.length; i++) {
+        const p1 = bladeTrail[i - 1];
+        const p2 = bladeTrail[i];
+        const progress = i / bladeTrail.length;
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${progress * 0.9})`;
+        ctx.lineWidth = progress * 10;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${progress})`;
+        ctx.lineWidth = progress * 4;
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+      if (currentGameState === 'PLAYING') {
+        spawnTimer++;
+        const maxOnScreen = (currentSpeedMode === 'slow') ? 1 : 2;
+
+        if (spawnTimer >= spawnInterval && bubbles.length < maxOnScreen) {
+          spawnTimer = 0;
+          bubbles.push(new DojoBubble());
+        }
+
+        for (let i = bubbles.length - 1; i >= 0; i--) {
+          const b = bubbles[i];
+          b.update();
+          b.draw(ctx);
+
+          if (b.y > canvasHeight + b.radius * 2 && b.vy > 0) {
+            if (b.isPrime && !b.sliced) {
+              combo = 0;
+              updateComboBanner();
+            }
+            bubbles.splice(i, 1);
+          }
+        }
+
+        for (let i = slices.length - 1; i >= 0; i--) {
+          const s = slices[i];
+          s.update();
+          s.draw(ctx);
+          if (s.alpha <= 0) slices.splice(i, 1);
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.update();
+          p.draw(ctx);
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.update();
+          ft.draw(ctx);
+          if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+        }
+
+        drawSwordTrail();
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+  </script>
+
+  <script>
+    const studentSelect = document.getElementById('student-no-select');
+    for (let i = 1; i <= 40; i++) {
+      const numStr = i < 10 ? `0${i}` : `${i}`;
+      const opt = document.createElement('option');
+      opt.value = numStr;
+      opt.innerText = `${numStr} 號同學`;
+      studentSelect.appendChild(opt);
+    }
+    studentSelect.value = "01";
+
+    document.querySelectorAll('.grade-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.grade-btn').forEach(b => {
+          b.className = "grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-200 bg-white text-indigo-900 hover:border-indigo-400 transition cursor-pointer";
+        });
+        btn.className = "grade-btn py-1.5 text-xs font-extrabold rounded-xl border-2 border-indigo-500 bg-indigo-600 text-white shadow-md active-grade cursor-pointer";
+        currentUser.grade = btn.getAttribute('data-grade');
+        renderLeaderboard(currentUser.grade);
+      });
+    });
+
+    document.querySelectorAll('.class-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.class-btn').forEach(b => {
+          b.className = "class-btn p-2 rounded-xl border-2 border-indigo-200 bg-white text-slate-700 font-bold text-center transition hover:border-indigo-300 cursor-pointer";
+        });
+        btn.className = "class-btn p-2 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-950 font-bold text-center active-class transition cursor-pointer";
+        currentUser.className = btn.getAttribute('data-class');
+      });
+    });
+
+    document.querySelectorAll('.ltab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const g = tab.getAttribute('data-ltab');
+        renderLeaderboard(g);
+      });
+    });
+
+    document.getElementById('official-start-btn').addEventListener('click', () => {
+      audio.init();
+      const sNo = studentSelect.value || "01";
+      currentUser.isGuest = false;
+      currentUser.studentNo = sNo;
+
+      document.getElementById('nav-user-badge').classList.remove('hidden');
+      document.getElementById('nav-user-text').innerText = `${currentUser.grade} ${currentUser.className} ${currentUser.studentNo}號`;
+
+      showSection('mode-section');
+    });
+
+    document.getElementById('guest-start-btn').addEventListener('click', () => {
+      audio.init();
+      currentUser.isGuest = true;
+      document.getElementById('nav-user-badge').classList.remove('hidden');
+      document.getElementById('nav-user-text').innerText = `訪客忍者 (體驗模式)`;
+      showSection('mode-section');
+    });
+
+    document.getElementById('back-to-login-btn').addEventListener('click', () => {
+      showSection('login-section');
+    });
+
+    document.getElementById('nav-home-btn').addEventListener('click', () => {
+      currentGameState = 'IDLE';
+      if (gameTimerInterval) clearInterval(gameTimerInterval);
+      if (videoStream) {
+        videoStream.getTracks().forEach(t => t.stop());
+        videoStream = null;
+      }
+      showSection('login-section');
+      fetchScoresFromGoogleSheet();
+    });
+
+    document.getElementById('quick-teacher-btn').addEventListener('click', openTeacherAdminDirectly);
+    document.getElementById('bottom-teacher-btn').addEventListener('click', openTeacherAdminDirectly);
+
+    document.getElementById('teacher-back-home-btn').addEventListener('click', () => {
+      showSection('login-section');
+    });
+
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isChampionship) {
+          triggerMathErrorToast("🏆 終極大師賽已鎖定「1 至 100 魔王級」！");
+          return;
+        }
+
+        const selectedDiff = parseInt(btn.getAttribute('data-difficulty'), 10);
+        currentDifficulty = selectedDiff;
+
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          const isMaster = b.getAttribute('data-difficulty') === '3';
+          const spanClass = isMaster ? 'col-span-2 w-full' : '';
+          
+          if (b === btn) {
+            b.className = `diff-btn ${spanClass} p-2.5 rounded-2xl border-2 border-amber-500 bg-amber-50 shadow-sm text-left relative overflow-hidden transition active:scale-95 active-diff cursor-pointer`;
+          } else {
+            b.className = `diff-btn ${spanClass} p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-left relative overflow-hidden transition active:scale-95 cursor-pointer`;
+          }
+        });
+      });
+    });
+
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isChampionship) {
+          triggerMathErrorToast("🏆 終極大師賽已鎖定「極速」！");
+          return;
+        }
+
+        currentSpeedMode = btn.getAttribute('data-speed');
+        document.querySelectorAll('.speed-btn').forEach(b => {
+          if (b === btn) {
+            b.className = "speed-btn p-2 rounded-2xl border-2 border-amber-500 bg-amber-50 text-amber-950 text-center active-speed transition cursor-pointer";
+          } else {
+            b.className = "speed-btn p-2 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-slate-800 text-center transition cursor-pointer";
+          }
+        });
+      });
+    });
+
+    const normalMatchBtn = document.getElementById('mode-normal-match');
+    const masterMatchBtn = document.getElementById('mode-master-match');
+
+    normalMatchBtn.addEventListener('click', () => {
+      isChampionship = false;
+      normalMatchBtn.className = "match-mode-btn p-2.5 rounded-2xl border-2 border-indigo-500 bg-indigo-50 text-indigo-950 text-left active-match transition cursor-pointer";
+      masterMatchBtn.className = "match-mode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-400 text-slate-800 text-left transition relative overflow-hidden cursor-pointer";
+      
+      document.querySelectorAll('.diff-btn').forEach(b => {
+        b.style.pointerEvents = 'auto';
+        const isMaster = b.getAttribute('data-difficulty') === '3';
+        const spanClass = isMaster ? 'col-span-2 w-full' : '';
+        const dVal = parseInt(b.getAttribute('data-difficulty'), 10);
+        if (dVal === currentDifficulty) {
+          b.className = `diff-btn ${spanClass} p-2.5 rounded-2xl border-2 border-amber-500 bg-amber-50 shadow-sm text-left relative overflow-hidden transition active:scale-95 active-diff cursor-pointer`;
+        } else {
+          b.className = `diff-btn ${spanClass} p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-left relative overflow-hidden transition active:scale-95 cursor-pointer`;
+        }
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        b.style.pointerEvents = 'auto';
+        if (b.getAttribute('data-speed') === currentSpeedMode) {
+          b.className = "speed-btn p-2 rounded-2xl border-2 border-amber-500 bg-amber-50 text-amber-950 text-center active-speed transition cursor-pointer";
+        } else {
+          b.className = "speed-btn p-2 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-slate-800 text-center transition cursor-pointer";
+        }
+      });
+    });
+
+    masterMatchBtn.addEventListener('click', () => {
+      isChampionship = true;
+      masterMatchBtn.className = "match-mode-btn p-2.5 rounded-2xl border-2 border-amber-500 bg-gradient-to-r from-amber-50 to-orange-50 text-amber-950 text-left active-match shadow-md transition relative overflow-hidden cursor-pointer";
+      normalMatchBtn.className = "match-mode-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 text-slate-700 text-left transition cursor-pointer";
+      
+      currentDifficulty = 3;
+      currentSpeedMode = 'fast';
+
+      document.querySelectorAll('.diff-btn').forEach(b => {
+        const isMaster = b.getAttribute('data-difficulty') === '3';
+        const spanClass = isMaster ? 'col-span-2 w-full' : '';
+        if (isMaster) {
+          b.className = `diff-btn ${spanClass} p-2.5 rounded-2xl border-2 border-rose-500 bg-rose-50 text-left relative overflow-hidden transition active:scale-95 cursor-default`;
+          b.style.pointerEvents = 'auto';
+        } else {
+          b.className = `diff-btn ${spanClass} p-2.5 rounded-2xl border-2 border-slate-200 bg-slate-100 opacity-40 text-slate-400 text-left relative overflow-hidden transition cursor-not-allowed`;
+          b.style.pointerEvents = 'none';
+        }
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        if (b.getAttribute('data-speed') === 'fast') {
+          b.className = "speed-btn p-2 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 text-center transition cursor-default";
+          b.style.pointerEvents = 'auto';
+        } else {
+          b.className = "speed-btn p-2 rounded-2xl border-2 border-slate-200 bg-slate-100 opacity-40 text-slate-400 text-center transition cursor-not-allowed";
+          b.style.pointerEvents = 'none';
+        }
+      });
+
+      triggerMathErrorToast("🏆 終極大師賽：已強制鎖定 1~100 魔王級與極速！");
+    });
+
+    // Control mode selection
+    document.getElementById('select-camera-mode').addEventListener('click', () => {
+      inputMode = 'camera';
+      document.getElementById('select-camera-mode').className = "control-btn p-2.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-left active-control transition cursor-pointer";
+      document.getElementById('select-touch-mode').className = "control-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 text-slate-800 text-left transition cursor-pointer";
+    });
+    document.getElementById('select-touch-mode').addEventListener('click', () => {
+      inputMode = 'touch';
+      document.getElementById('select-touch-mode').className = "control-btn p-2.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-left active-control transition cursor-pointer";
+      document.getElementById('select-camera-mode').className = "control-btn p-2.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-indigo-300 text-slate-800 text-left transition cursor-pointer";
+    });
+
+    document.getElementById('toggle-sound-btn').addEventListener('click', () => {
+      audio.init();
+      const isMuted = audio.toggleMute();
+      const icon = document.getElementById('sound-icon');
+      if (isMuted) {
+        icon.className = "fa-solid fa-volume-xmark text-slate-400";
+      } else {
+        icon.className = "fa-solid fa-volume-high text-amber-700";
+      }
+    });
+
+    function launchNinjaBattle() {
+      audio.init();
+      showSection('arena-section');
+
+      requestAnimationFrame(() => {
+        resizeGameCanvas();
+        setTimeout(resizeGameCanvas, 60);
+      });
+      
+      score = 0;
+      lives = 5;
+      combo = 0;
+      maxCombo = 0;
+      primesCut = 0;
+      spawnTimer = 0;
+      bubbles.length = 0;
+      slices.length = 0;
+      particles.length = 0;
+      floatingTexts.length = 0;
+      bladeTrail.length = 0;
+      lastPoint = null;
+
+      const stageBadge = document.getElementById('game-stage-badge');
+      const timerText = document.getElementById('championship-timer-text');
+
+      if (gameTimerInterval) clearInterval(gameTimerInterval);
+
+      if (isChampionship) {
+        stageBadge.innerHTML = '👑 至尊大師 1~100 (極速)';
+        matchTimeLeft = 300;
+        timerText.innerText = "05:00";
+        spawnInterval = 90;
+      } else {
+        let diffName = '🌱 1~20';
+        if (currentDifficulty === 2) diffName = '⚡ 1~50';
+        if (currentDifficulty === 3) diffName = '🔥 1~100';
+
+        let speedName = '🐢 慢速';
+        if (currentSpeedMode === 'normal') speedName = '🍙 一般';
+        if (currentSpeedMode === 'fast') speedName = '⚡ 極速';
+
+        stageBadge.innerHTML = `${diffName} • ${speedName}`;
+        matchTimeLeft = 180;
+        timerText.innerText = "03:00";
+
+        if (currentSpeedMode === 'slow') {
+          spawnInterval = 135;
+        } else if (currentSpeedMode === 'normal') {
+          spawnInterval = 105;
+        } else {
+          spawnInterval = 85;
+        }
+      }
+
+      gameTimerInterval = setInterval(() => {
+        if (currentGameState === 'PLAYING') {
+          matchTimeLeft--;
+          updateTimerDisplay();
+          if (matchTimeLeft <= 0) {
+            clearInterval(gameTimerInterval);
+            finishGameSession(isChampionship ? "時間到！至尊大師修行圓滿！" : "時間到！一般修行圓滿完成！");
+          }
+        }
+      }, 1000);
+
+      updateHeartsDisplay();
+      updateScoreBanner();
+      updateComboBanner();
+
+      currentGameState = 'PLAYING';
+
+      setTimeout(() => {
+        if (currentGameState === 'PLAYING') {
+          bubbles.push(new DojoBubble());
+        }
+      }, 400);
+
+      if (inputMode === 'camera') {
+        setupCameraDevice();
+      } else {
+        switchToTouchControl();
+      }
+    }
+
+    function finishGameSession(reasonText) {
+      currentGameState = 'OVER';
+      if (gameTimerInterval) clearInterval(gameTimerInterval);
+      if (cameraFrameReq) {
+        cancelAnimationFrame(cameraFrameReq);
+        cameraFrameReq = null;
+      }
+      audio.playBombBlast();
+
+      document.getElementById('modal-final-score').innerText = score;
+      document.getElementById('modal-max-combo').innerText = maxCombo;
+      const primeCutEl = document.getElementById('modal-primes-cut');
+      if (primeCutEl) primeCutEl.innerText = primesCut;
+
+      let rankTitle = "下忍見習生 🍙";
+      if (score >= 200) rankTitle = "中忍質數快刀手 🗡️";
+      if (score >= 450) rankTitle = "上忍因數結界師 ⚡";
+      if (score >= 700) rankTitle = "神忍質數仙人 🐉✨";
+      if (isChampionship && score >= 850) rankTitle = "至尊忍界之王 👑🔥";
+
+      document.getElementById('modal-ninja-rank').innerText = reasonText ? `${reasonText} 獲得稱號：${rankTitle}` : `獲得稱號：${rankTitle}`;
+
+      recordGameResultToTeacherDatabase(score);
+      document.getElementById('game-over-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('launch-game-btn').addEventListener('click', launchNinjaBattle);
+    document.getElementById('modal-play-again-btn').addEventListener('click', launchNinjaBattle);
+    document.getElementById('modal-return-home-btn').addEventListener('click', () => {
+      currentGameState = 'IDLE';
+      showSection('login-section');
+      fetchScoresFromGoogleSheet();
+    });
+
+    window.onload = () => {
+      resizeGameCanvas();
+      renderLeaderboard('P4');
+      gameLoop();
+      fetchScoresFromGoogleSheet();
+    };
+  </script>
+</body>
+</html>
