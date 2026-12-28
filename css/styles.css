@@ -1,0 +1,69 @@
+@import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Noto+Sans+TC:wght@400;600;800;900&display=swap');
+
+/* 徹底根治手機左右搖晃滑動的核心 CSS */
+html, body {
+  font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
+  -webkit-overscroll-behavior-x: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overflow-x: hidden !important;
+  width: 100%;
+  max-width: 100vw;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  position: fixed;
+}
+
+#main-scroll-container {
+  touch-action: pan-y;
+  overflow-x: hidden !important;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: none;
+  width: 100%;
+  max-width: 100vw;
+}
+
+.ninja-font {
+  font-family: 'Fredoka One', 'Noto Sans TC', cursive, sans-serif;
+}
+
+@keyframes funnyWobble {
+  0%, 100% { transform: rotate(-3deg) scale(1); }
+  50% { transform: rotate(3deg) scale(1.05); }
+}
+.funny-wobble {
+  animation: funnyWobble 2s ease-in-out infinite;
+}
+
+@keyframes floatBounce {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-8px) rotate(4deg); }
+}
+.float-bounce {
+  animation: floatBounce 3s ease-in-out infinite;
+}
+
+#webcam-video {
+  transform: scaleX(-1);
+}
+
+#game-canvas {
+  touch-action: none;
+  -webkit-user-drag: none;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}

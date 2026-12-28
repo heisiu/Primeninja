@@ -288,7 +288,7 @@
     </section>
 
     <!-- ================= VIEW 5: TEACHER BACKEND ADMIN PANEL ================= -->
-    <section id="teacher-section" class="w-full max-w-lg bg-slate-950 text-slate-100 rounded-3xl shadow-2xl border-2 border-indigo-800/80 p-4 sm:p-6 relative z-20 hidden transition-all mb-6">
+    <section id="teacher-section" class="w-full max-w-4xl bg-slate-950 text-slate-100 rounded-3xl shadow-2xl border-2 border-indigo-800/80 p-4 sm:p-6 relative z-20 hidden transition-all mb-6">
       <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
         <div class="flex items-center space-x-2">
           <span class="text-2xl">🧑‍🏫</span>
@@ -384,6 +384,7 @@
               <th class="py-2.5 px-2 whitespace-nowrap">速度/模式</th>
               <th class="py-2.5 px-2 whitespace-nowrap">考驗範圍</th>
               <th class="py-2.5 px-2 text-center whitespace-nowrap">斬質數/連擊</th>
+              <th class="py-2.5 px-2 text-center whitespace-nowrap" title="斬中質數 ÷（斬中質數＋誤切合成數＋誤切 1）。漏斬、時鐘與扣時炸彈不計。雲端重新載入要等 Apps Script 寫入新欄後才看得到。">答對率</th>
               <th class="py-2.5 px-3 text-right whitespace-nowrap">最高修煉分</th>
               <th class="py-2.5 px-3 text-right whitespace-nowrap">耗時</th>
             </tr>
@@ -675,6 +676,10 @@
             <div class="bg-indigo-900/40 p-2 rounded-xl">
               斬爆質數: <span id="modal-primes-cut" class="text-emerald-400 font-black text-sm">0</span> 個
             </div>
+            <div class="col-span-2 bg-indigo-900/40 p-2 rounded-xl">
+              答對率: <span id="modal-accuracy" class="text-emerald-400 font-black text-sm">—</span>
+              <div id="modal-cut-detail" class="text-[10px] text-slate-400 mt-0.5">斬中質數、誤切合成數與誤切「1」才計入；漏斬、時鐘與扣時炸彈不計</div>
+            </div>
           </div>
         </div>
 
@@ -914,6 +919,8 @@
     let combo = 0;
     let maxCombo = 0;
     let primesCut = 0;
+    let compositesCut = 0;
+    let onesCut = 0;
     let currentDifficulty = 1;
     let currentSpeedMode = 'slow';
     let isChampionship = false;
@@ -1204,6 +1211,22 @@
       }
     }
 
+    // 答對率 = 斬中質數 / (斬中質數 + 誤切合成數 + 誤切 1)。
+    // 漏斬、時鐘、扣時炸彈不計。分母為 0 時回傳空字串，不回傳 0%。
+    function computeCutAccuracy(primeHits, compositeMistakes, oneMistakes) {
+      const primes = Math.max(0, Number(primeHits) || 0);
+      const composites = Math.max(0, Number(compositeMistakes) || 0);
+      const ones = Math.max(0, Number(oneMistakes) || 0);
+      const denominator = primes + composites + ones;
+      if (denominator === 0) return '';
+      const percent = (primes / denominator) * 100;
+      const rounded = Math.round(percent * 10) / 10;
+      const text = Math.abs(rounded - Math.round(rounded)) < 1e-9
+        ? String(Math.round(rounded))
+        : rounded.toFixed(1);
+      return text + '%';
+    }
+
     function lineIntersectsCircle(p1, p2, circle) {
       const dx = p2.x - p1.x;
       const dy = p2.y - p1.y;
@@ -1248,6 +1271,7 @@
             }
           } else if (b.isOne) {
             audio.playBombBlast();
+            onesCut++;
             score = Math.max(0, score - 30);
             combo = 0;
             loseLifeHeart();
@@ -1268,6 +1292,7 @@
             updateComboBanner();
           } else {
             audio.playMistakeBoing();
+            compositesCut++;
             combo = 0;
             loseLifeHeart();
             const reason = MathNinjaEngine.getFactorReason(b.value);
@@ -1377,6 +1402,8 @@
         modalStatus.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i><span>正在儲存至 Google Sheet 試算表...</span>`;
       }
 
+      // compositesCut、onesCut、wrongCuts、accuracy 會隨成績送出。
+      // 現有 Apps Script 只寫入固定欄，未改腳本前試算表不會多出這些欄。
       const queryParams = new URLSearchParams({
         action: 'submitScore',
         grade: record.grade,
@@ -1389,6 +1416,10 @@
         maxCombo: record.maxCombo,
         score: record.score,
         duration: record.duration,
+        compositesCut: record.compositesCut,
+        onesCut: record.onesCut,
+        wrongCuts: record.wrongCuts,
+        accuracy: record.accuracy,
         t: Date.now()
       }).toString();
 
@@ -1523,6 +1554,15 @@
       fetchScoresFromGoogleSheet();
     }
 
+    function formatRecordAccuracy(rec) {
+      if (!rec) return '';
+      if (typeof rec.accuracy === 'string') return rec.accuracy;
+      if (rec.compositesCut != null || rec.onesCut != null) {
+        return computeCutAccuracy(rec.primesCut || 0, rec.compositesCut || 0, rec.onesCut || 0);
+      }
+      return '';
+    }
+
     function renderTeacherRecordsTable() {
       const tbody = document.getElementById('teacher-records-tbody');
       if (!tbody) return;
@@ -1544,7 +1584,7 @@
       document.getElementById('filtered-records-count').innerText = filtered.length;
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-500 text-xs">查無符合條件的質數修煉紀錄</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-slate-500 text-xs">查無符合條件的質數修煉紀錄</td></tr>`;
         return;
       }
 
@@ -1561,6 +1601,11 @@
         const modeBadge = rec.mode === 'master' ? '🏆 終極大師' : '🥋 一般修行';
         const rangeText = rec.range === 3 ? '🔥 1~100' : (rec.range === 2 ? '⚡ 1~50' : '🌱 1~20');
         const comboInfo = `${rec.primesCut || 0}個 <span class="text-amber-400 text-[10px]">(${rec.maxCombo || 0}連)</span>`;
+        const accuracyText = formatRecordAccuracy(rec);
+        const accuracyShown = accuracyText || '—';
+        const mistakeDetail = (rec.compositesCut != null || rec.onesCut != null)
+          ? `<div class="text-[10px] text-slate-400">合成 ${rec.compositesCut || 0} / 1號 ${rec.onesCut || 0}</div>`
+          : '';
 
         tr.innerHTML = `
           <td class="py-2.5 px-3 font-bold text-amber-400 whitespace-nowrap">${rankBadge}</td>
@@ -1568,6 +1613,7 @@
           <td class="py-2.5 px-2 whitespace-nowrap"><span class="text-cyan-300 font-bold">${modeBadge}</span> <span class="text-slate-400 text-[10px]">(${speedBadge})</span></td>
           <td class="py-2.5 px-2 text-amber-300 font-bold whitespace-nowrap">${rangeText}</td>
           <td class="py-2.5 px-2 text-center text-emerald-300 font-bold whitespace-nowrap">${comboInfo}</td>
+          <td class="py-2.5 px-2 text-center whitespace-nowrap"><span class="text-cyan-200 font-black">${accuracyShown}</span>${mistakeDetail}</td>
           <td class="py-2.5 px-3 text-right font-black text-yellow-400 whitespace-nowrap">${rec.score} 分</td>
           <td class="py-2.5 px-3 text-right text-slate-400 whitespace-nowrap">${rec.duration || 180}秒</td>
         `;
@@ -1602,12 +1648,15 @@
     }
 
     document.getElementById('teacher-export-csv-btn').addEventListener('click', () => {
-      let csv = "\uFEFF排名,年級,班別,學號,出刀速度,修煉賽事,質數範圍,斬爆質數數,最大連擊,最高得分,耗時秒數,修煉時間\n";
+      let csv = "\uFEFF排名,年級,班別,學號,出刀速度,修煉賽事,質數範圍,斬爆質數數,最大連擊,最高得分,耗時秒數,修煉時間,誤切合成數,誤切1,答對率\n";
       teacherRecords.forEach((r, idx) => {
         const speedMap = { slow: '慢速(沉思)', normal: '一般(標準)', fast: '極速(高手)' };
         const modeMap = { normal: '一般修行賽', master: '終極大師賽' };
         const rangeMap = { 1: '1~20初階', 2: '1~50進階', 3: '1~100魔王' };
-        csv += `${idx + 1},${r.grade},${r.class},${r.studentNo}號,${speedMap[r.speed] || r.speed},${modeMap[r.mode] || r.mode},${rangeMap[r.range] || r.range},${r.primesCut || 0},${r.maxCombo || 0},${r.score},${r.duration || 180},${r.time || ''}\n`;
+        const accuracyText = formatRecordAccuracy(r);
+        const compositesValue = (r.compositesCut == null) ? '' : r.compositesCut;
+        const onesValue = (r.onesCut == null) ? '' : r.onesCut;
+        csv += `${idx + 1},${r.grade},${r.class},${r.studentNo}號,${speedMap[r.speed] || r.speed},${modeMap[r.mode] || r.mode},${rangeMap[r.range] || r.range},${r.primesCut || 0},${r.maxCombo || 0},${r.score},${r.duration || 180},${r.time || ''},${compositesValue},${onesValue},${accuracyText}\n`;
       });
 
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1646,6 +1695,10 @@
         mode: isChampionship ? 'master' : 'normal',
         range: currentDifficulty,
         primesCut: primesCut,
+        compositesCut: compositesCut,
+        onesCut: onesCut,
+        wrongCuts: compositesCut + onesCut,
+        accuracy: computeCutAccuracy(primesCut, compositesCut, onesCut),
         maxCombo: maxCombo,
         score: finalScore,
         duration: Math.max(1, durationSpent),
@@ -2008,6 +2061,7 @@
 
           if (b.y > canvasHeight + b.radius * 2 && b.vy > 0) {
             if (b.isPrime && !b.sliced) {
+              // 漏斬質數只中斷連擊，不計入答對率。
               combo = 0;
               updateComboBanner();
             }
@@ -2265,6 +2319,8 @@
       combo = 0;
       maxCombo = 0;
       primesCut = 0;
+      compositesCut = 0;
+      onesCut = 0;
       spawnTimer = 0;
       bubbles.length = 0;
       slices.length = 0;
@@ -2348,6 +2404,13 @@
       document.getElementById('modal-max-combo').innerText = maxCombo;
       const primeCutEl = document.getElementById('modal-primes-cut');
       if (primeCutEl) primeCutEl.innerText = primesCut;
+      const accuracyText = computeCutAccuracy(primesCut, compositesCut, onesCut);
+      const accuracyEl = document.getElementById('modal-accuracy');
+      if (accuracyEl) accuracyEl.innerText = accuracyText || '—';
+      const cutDetailEl = document.getElementById('modal-cut-detail');
+      if (cutDetailEl) {
+        cutDetailEl.innerText = `斬中質數 ${primesCut} 個 ・ 誤切合成數 ${compositesCut} 次 ・ 誤切「1」${onesCut} 次（漏斬、時鐘、扣時炸彈不計）`;
+      }
 
       let rankTitle = "下忍見習生 🍙";
       if (score >= 200) rankTitle = "中忍質數快刀手 🗡️";
