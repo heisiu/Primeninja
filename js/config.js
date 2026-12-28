@@ -3,7 +3,7 @@ window.GOOGLE_SHEET_APP_URL = "https://script.google.com/macros/s/AKfycbz1sRtTuX
 window.STANDALONE_GAME_URL = "https://heisiu.github.io/Primeninja/";
 
 // 教師後台簡易 PIN 碼（可自行修改，設為空字串 "" 則免密碼）
-window.TEACHER_PIN = "1234";
+window.TEACHER_PIN = "23517244";
 
 var GOOGLE_SHEET_APP_URL = window.GOOGLE_SHEET_APP_URL;
 var STANDALONE_GAME_URL = window.STANDALONE_GAME_URL;
